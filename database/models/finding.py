@@ -2,7 +2,9 @@
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
+if TYPE_CHECKING:
+    from database.models.user import User
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -56,6 +58,9 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     affected_parameter: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     dedup_signature: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)
     occurrence_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    assigned_to: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     detection_source: Mapped[str] = mapped_column(String(100), nullable=False)  # nuclei, ffuf, agent_auth, manual
     status: Mapped[str] = mapped_column(
         String(50), default="Detected", nullable=False
@@ -70,6 +75,7 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # Relationships
     project: Mapped["Project"] = relationship("Project")
     endpoint: Mapped[Optional["Endpoint"]] = relationship("Endpoint")
+    assignee: Mapped[Optional["User"]] = relationship("User", foreign_keys=[assigned_to])
     evidence: Mapped[List["FindingEvidence"]] = relationship(
         "FindingEvidence",
         back_populates="finding",

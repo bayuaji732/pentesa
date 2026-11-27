@@ -83,6 +83,11 @@ class FindingCVSSUpdate(BaseModel):
     justification: Optional[str] = Field(None, description="Auditable justification for transition")
 
 
+class FindingAssignRequest(BaseModel):
+    """Payload to assign or unassign a finding."""
+    assigned_to: Optional[uuid.UUID] = Field(None, description="User UUID to assign finding to, or None to unassign")
+
+
 class FindingCreate(BaseModel):
     """Payload to create a new security finding."""
     title: str = Field(..., min_length=3, max_length=255)
@@ -102,6 +107,8 @@ class FindingCreate(BaseModel):
     affected_parameter: Optional[str] = None
     dedup_signature: Optional[str] = None
     occurrence_count: int = 1
+    assigned_to: Optional[uuid.UUID] = None
+    assignee_email: Optional[str] = None
     detection_source: str = Field(default="manual")
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None
@@ -173,6 +180,8 @@ class FindingResponse(BaseModel):
     affected_parameter: Optional[str] = None
     dedup_signature: Optional[str] = None
     occurrence_count: int = 1
+    assigned_to: Optional[uuid.UUID] = None
+    assignee_email: Optional[str] = None
     detection_source: str
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None

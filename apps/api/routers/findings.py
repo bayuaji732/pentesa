@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timezone
 from apps.api.dependencies import get_current_user, record_audit_log, verify_project_access
 from database.models.finding import Finding
+from database.models.project import ProjectMember
 from database.models.user import User
 from database.session import get_db
 from packages.common.cvss_service import calculate_cvss4
@@ -17,6 +18,7 @@ from packages.common.exceptions import BadRequestError, ResourceNotFoundError
 from packages.schemas.finding import (
     FalsePositiveCreate,
     FalsePositiveResponse,
+    FindingAssignRequest,
     FindingBatchUpdate,
     FindingCVSSUpdate,
     FindingCreate,
@@ -244,6 +246,95 @@ async def calibrate_cvss(
         },
         ip_address=client_ip
     )
+
+    await session.commit()
+    service = FindingService(session)
+    return await service.get_finding(finding.id, project_id)
+
+
+@router.patch("/{finding_id}/assign", response_model=FindingResponse, summary="Assign or unassign finding")
+async def assign_finding(
+    project_id: uuid.UUID,
+    finding_id: uuid.UUID,
+    payload: FindingAssignRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Assign or unassign a finding to a project member (requires LEAD or Admin role).
+
+    Validates that target user exists and is an ADMIN or assigned member of the project.
+    Emits FINDING_ASSIGNED or FINDING_UNASSIGNED audit event.
+    """
+    await verify_project_access(project_id, current_user, session, min_role="LEAD")
+
+    stmt = (
+        select(Finding)
+        .options(
+            selectinload(Finding.evidence),
+            selectinload(Finding.endpoint),
+            selectinload(Finding.assignee)
+        )
+        .where(Finding.id == finding_id)
+    )
+    finding = (await session.execute(stmt)).scalar_one_or_none()
+    if not finding or finding.project_id != project_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Finding {finding_id} not found")
+
+    client_ip = request.client.host if request.client else None
+    now = datetime.now(timezone.utc)
+
+    if payload.assigned_to is None:
+        old_assigned_to = finding.assigned_to
+        finding.assigned_to = None
+        finding.updated_at = now
+        await record_audit_log(
+            session=session,
+            action="FINDING_UNASSIGNED",
+            resource_type="finding",
+            resource_id=str(finding.id),
+            project_id=project_id,
+            user_id=current_user.id,
+            details={
+                "previous_assigned_user_id": str(old_assigned_to) if old_assigned_to else None,
+            },
+            ip_address=client_ip
+        )
+    else:
+        # Validate user exists
+        user_stmt = select(User).where(User.id == payload.assigned_to)
+        target_user = (await session.execute(user_stmt)).scalar_one_or_none()
+        if not target_user:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"User {payload.assigned_to} not found")
+
+        # Validate project membership or admin
+        if target_user.role != "ADMIN":
+            member_stmt = select(ProjectMember).where(
+                ProjectMember.project_id == project_id,
+                ProjectMember.user_id == target_user.id
+            )
+            member = (await session.execute(member_stmt)).scalar_one_or_none()
+            if not member:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="User is not a member of this project"
+                )
+
+        finding.assigned_to = target_user.id
+        finding.updated_at = now
+        await record_audit_log(
+            session=session,
+            action="FINDING_ASSIGNED",
+            resource_type="finding",
+            resource_id=str(finding.id),
+            project_id=project_id,
+            user_id=current_user.id,
+            details={
+                "assigned_user_id": str(target_user.id),
+                "assigned_user_email": target_user.email,
+            },
+            ip_address=client_ip
+        )
 
     await session.commit()
     service = FindingService(session)

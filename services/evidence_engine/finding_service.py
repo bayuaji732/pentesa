@@ -448,7 +448,8 @@ class FindingService:
                 selectinload(Finding.endpoint),
                 selectinload(Finding.reproductions),
                 selectinload(Finding.false_positives),
-                selectinload(Finding.status_history)
+                selectinload(Finding.status_history),
+                selectinload(Finding.assignee),
             )
             .where(Finding.id == normalized_finding_id)
         )

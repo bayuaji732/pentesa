@@ -197,13 +197,45 @@ async def main():
     assert res.returncode == 0, f"0005 re-upgrade failed: {res.stderr}"
     print("  [PASS] 0005 re-upgrade round trip verified.")
 
-    # 9. Teardown
+    # 9. Upgrade 0006_finding_assignment
+    print("\n[STEP 9] Upgrading to 0006_finding_assignment...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0006_finding_assignment"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0006 upgrade failed: {res.stderr}\n{res.stdout}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0006_finding_assignment"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'findings';"
+        ))).fetchall()]
+        assert "assigned_to" in cols
+    print("  [PASS] 0006 upgrade verified.")
+
+    # 10. Downgrade 0006 -> 0005
+    print("\n[STEP 10] Downgrading 0006 -> 0005_dedup_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "downgrade", "0005_dedup_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0006 downgrade failed: {res.stderr}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0005_dedup_fields"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'findings';"
+        ))).fetchall()]
+        assert "assigned_to" not in cols
+    print("  [PASS] 0006 downgrade verified successfully.")
+
+    # 11. Re-upgrade 0006
+    print("\n[STEP 11] Re-upgrading to 0006_finding_assignment...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0006_finding_assignment"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0006 re-upgrade failed: {res.stderr}"
+    print("  [PASS] 0006 re-upgrade round trip verified.")
+
+    # 12. Teardown
     await eng.dispose()
     eng_admin = create_async_engine(admin_url, isolation_level="AUTOCOMMIT")
     async with eng_admin.connect() as conn:
         await conn.execute(sa.text("DROP DATABASE IF EXISTS pentesa_migtest;"))
     await eng_admin.dispose()
-    print("\n[STEP 9] Teardown complete. Scratch DB dropped.")
+    print("\n[STEP 12] Teardown complete. Scratch DB dropped.")
     print("=" * 80)
     print("ALL MIGRATION CHECKS PASSED ON POSTGRESQL SCRATCH DATABASE.")
     print("=" * 80)

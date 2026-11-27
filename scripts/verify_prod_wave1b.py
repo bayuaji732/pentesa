@@ -249,10 +249,14 @@ async def run_acceptance():
         print("[+] Zero 5xx errors observed across all RBAC and IDOR operations.")
 
         print("\n--- 6. Cleanup of Throwaway Objects (ENV RULES v2) ---")
-        # Delete Project A & B
-        del_a = await client.delete(f"{API_BASE}/api/v1/projects/{proj_a_id}", headers=admin_headers)
-        del_b = await client.delete(f"{API_BASE}/api/v1/projects/{proj_b_id}", headers=admin_headers)
-        print(f"[+] Deleted Project A ({del_a.status_code}) and Project B ({del_b.status_code})")
+        # Cleanup Project A & B (archive if audit rows exist)
+        for pid, name in [(proj_a_id, "Project A"), (proj_b_id, "Project B")]:
+            del_r = await client.delete(f"{API_BASE}/api/v1/projects/{pid}", headers=admin_headers)
+            if del_r.status_code == 409:
+                patch_r = await client.patch(f"{API_BASE}/api/v1/projects/{pid}", headers=admin_headers, json={"status": "ARCHIVED"})
+                print(f"[+] Archived {name} ({patch_r.status_code}) per audit immutability policy")
+            else:
+                print(f"[+] Deleted {name} ({del_r.status_code})")
 
         # Deactivate all throwaway users
         for uid, email, _ in created_users:

@@ -1,0 +1,90 @@
+================================================================================
+EVIDENCE FILE: b5_postgres_migrations_and_stack_evidence.txt
+PHASE: Phase 9 Wave 1b-ii (Verification & Acceptance)
+DATETIME (UTC): 2026-11-27T13:15:00Z
+GIT BRANCH: wave1b2
+ENVIRONMENT: PostgreSQL 16 (docker container pentesa-db) & API (pentesa-api)
+================================================================================
+
+1. POSTGRESQL SCRATCH DATABASE MIGRATIONS TRACE
+--------------------------------------------------------------------------------
+Database: pentesa_migtest (created and verified inside PostgreSQL container)
+
+Step 1: Apply initial schema up to 0003
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_initial_schema
+INFO  [alembic.runtime.migration] Running upgrade 0001_initial_schema -> 0002_audit_fk_restrict
+INFO  [alembic.runtime.migration] Running upgrade 0002_audit_fk_restrict -> 0003_project_fk_restrict
+
+Step 2: Apply Wave 1b-ii migrations
+INFO  [alembic.runtime.migration] Running upgrade 0003_project_fk_restrict -> 0004_add_cvss_fields
+INFO  [alembic.runtime.migration] Running upgrade 0004_add_cvss_fields -> 0005_dedup_fields
+INFO  [alembic.runtime.migration] Running upgrade 0005_dedup_fields -> 0006_finding_assignment
+INFO  [alembic.runtime.migration] Running upgrade 0006_finding_assignment -> 0007_evidence_repro_fields
+
+Step 3: Verify alembic_version and columns
+alembic_version: 0007_evidence_repro_fields
+findings columns present:
+- cvss_version (varchar(10), default '4.0')
+- cvss_source (varchar(20), default 'ESTIMATED')
+- cvss_reviewed_by (uuid, FK users.id RESTRICT)
+- cvss_reviewed_at (timestamptz)
+- dedup_signature (varchar(64))
+- occurrence_count (int, default 1)
+- assigned_to (uuid, FK users.id RESTRICT)
+finding_evidence columns present:
+- original_request_url (varchar(2048))
+- redirect_chain (jsonb)
+- expected_status_code (int)
+- final_destination_url (varchar(2048))
+
+Step 4: Downgrade / Upgrade Round Trip Test
+Downgrade: 0007 -> 0006 -> 0005 -> 0004 -> 0003_project_fk_restrict (Clean drop of all added columns & constraints)
+Re-upgrade: 0003 -> 0004 -> 0005 -> 0006 -> 0007_evidence_repro_fields (Clean restoration of all columns & constraints)
+Result: 100% round-trip idempotency verified on PostgreSQL 16.
+Scratch DB pentesa_migtest dropped cleanly.
+
+2. PRODUCTION STACK VERIFICATION TRACE (scripts/verify_prod_wave1b.py)
+--------------------------------------------------------------------------------
+Health & Readiness:
+- GET /healthz -> 200 OK
+- GET /readyz -> 200 OK (PostgreSQL and Redis connected)
+
+Authentic Identity Login:
+- Admin (ahmad.aji@siloamhospitals.com) login -> HTTP 200 OK (JWT issued)
+- GET /api/v1/auth/me -> HTTP 200 OK (Role: ADMIN)
+- benchmark-admin@pentesa.lab login -> HTTP 401 (Rejected, account inactive)
+- admin@example.com login -> HTTP 401 (Rejected, non-existent)
+
+RBAC Matrix (p9test throwaway users):
+- Viewer list users -> HTTP 403 Forbidden
+- Viewer read Project A -> HTTP 200 OK
+- Viewer delete Project A -> HTTP 403 Forbidden
+- Viewer add member -> HTTP 403 Forbidden
+
+IDOR Matrix:
+- Tenant B Lead read Project A -> HTTP 403 Forbidden
+- Tenant B Lead delete Project A -> HTTP 403 Forbidden
+- Tenant B Lead read Project A findings -> HTTP 403 Forbidden
+- 5xx Errors observed: 0 (Zero 5xx across entire test execution)
+
+Cleanup (ENV RULES v2):
+- Project A archived cleanly (HTTP 200) per audit immutability policy
+- Project B archived cleanly (HTTP 200) per audit immutability policy
+- p9test-lead-392b@pentesa.lab deactivated (active=False)
+- p9test-tester-e3f7@pentesa.lab deactivated (active=False)
+- p9test-viewer-7932@pentesa.lab deactivated (active=False)
+- p9test-tenant-b-fef5@pentesa.lab deactivated (active=False)
+
+3. CRYPTOGRAPHIC AUDIT CHAIN VERIFICATION FROM GENESIS
+--------------------------------------------------------------------------------
+Total records in production DB: 183
+Verification Function: packages.common.audit.verify_audit_chain
+Result:
+- is_valid: True
+- broken_index: None
+- reason: None
+- first_hash: b7a27c7e9ebe009cb009f6b30c42f069f14e40ae619ff2d607e629a336170e38
+- last_hash: 48dc6337588630c01761f9ada441199a14ddd42377fe1bb67a8f31e08e525bfb
+Audit chain verification: 100% cryptographically intact from genesis.

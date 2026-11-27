@@ -74,7 +74,13 @@ class FindingStatusUpdate(BaseModel):
         ...,
         description="Detected, Triaged, Validating, Confirmed, False Positive, Needs Manual Review, Remediated, Retested, Accepted Risk"
     )
-    justification: str = Field(..., min_length=5, description="Auditable justification for transition")
+
+
+class FindingCVSSUpdate(BaseModel):
+    """Payload to calibrate a finding's CVSS v4.0 vector."""
+    cvss_vector: str = Field(..., description="Valid CVSS v4.0 vector string starting with 'CVSS:4.0/'")
+    reason: str = Field(..., min_length=5, description="Auditable calibration reason")
+    justification: Optional[str] = Field(None, description="Auditable justification for transition")
 
 
 class FindingCreate(BaseModel):
@@ -156,6 +162,10 @@ class FindingResponse(BaseModel):
     confidence: str
     cvss_score: Optional[float] = None
     cvss_vector: Optional[str] = None
+    cvss_version: str = "4.0"
+    cvss_source: str = "ESTIMATED"
+    cvss_reviewed_by: Optional[uuid.UUID] = None
+    cvss_reviewed_at: Optional[datetime] = None
     cwe_id: Optional[str] = None
     owasp_category: Optional[str] = None
     affected_parameter: Optional[str] = None

@@ -46,6 +46,10 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )  # Critical, High, Medium, Low, Informational
     cvss_score: Mapped[Optional[float]] = mapped_column(Numeric(3, 1), nullable=True)
     cvss_vector: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    cvss_version: Mapped[str] = mapped_column(String(10), default="4.0", server_default="4.0", nullable=False)
+    cvss_source: Mapped[str] = mapped_column(String(20), default="ESTIMATED", server_default="ESTIMATED", nullable=False)
+    cvss_reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+    cvss_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     cwe_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # e.g. "CWE-89"
     owasp_category: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)  # e.g. "A03:2021-Injection"
     affected_parameter: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)

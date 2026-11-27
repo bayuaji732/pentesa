@@ -493,19 +493,43 @@ class FindingService:
             else None
         )
 
+        # DEFECT-FIND-03: CVSS v4.0 estimation and CWE vector mapping
+        from packages.common.cvss_service import calculate_cvss4, get_cwe_cvss4_mapping
+        calc_score = payload.cvss_score
+        calc_vector = payload.cvss_vector
+        calc_severity = payload.severity
+        calc_source = "ESTIMATED"
+        calc_version = "4.0"
+
+        if not calc_vector:
+            cwe_map = get_cwe_cvss4_mapping(payload.cwe_id)
+            if cwe_map:
+                calc_vector = cwe_map["vector"]
+                calc_score = cwe_map["score"]
+                calc_severity = cwe_map["severity"]
+        else:
+            try:
+                s, b = calculate_cvss4(calc_vector)
+                calc_score = s
+                calc_severity = b
+            except Exception:
+                pass
+
         finding = Finding(
             project_id=project_id,
             endpoint_id=payload.endpoint_id,
             wstg_id=payload.wstg_id,
             title=clean_title,
             description=clean_desc,
-            severity=payload.severity,
+            severity=calc_severity,
             status=payload.status,
             confidence=payload.confidence,
             cwe_id=payload.cwe_id,
             owasp_category=payload.owasp_category,
-            cvss_score=payload.cvss_score,
-            cvss_vector=payload.cvss_vector,
+            cvss_score=calc_score,
+            cvss_vector=calc_vector,
+            cvss_version=calc_version,
+            cvss_source=calc_source,
             affected_parameter=payload.affected_parameter,
             detection_source=payload.detection_source,
             remediation_guidance=clean_remed,

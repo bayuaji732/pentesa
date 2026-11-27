@@ -114,6 +114,10 @@ class FindingEvidence(Base, UUIDPrimaryKeyMixin):
     reproduction_curl: Mapped[str] = mapped_column(Text, nullable=False)
     request_hash_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     response_hash_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_request_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+    redirect_chain: Mapped[Optional[list]] = mapped_column(JSONType, nullable=True)
+    expected_status_code: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    final_destination_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
     screenshot_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     captured_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

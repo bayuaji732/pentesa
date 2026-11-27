@@ -94,11 +94,14 @@ async def safe_request(
             content=current_content,
             follow_redirects=False,
         )
+        setattr(resp, "redirect_chain", [])
+        setattr(resp, "final_url", current_url)
         return resp, None
 
     # 4. Bounded redirect evaluation loop
     redirect_note: Optional[str] = None
     last_resp: Optional[httpx.Response] = None
+    redirect_chain: List[Dict[str, Any]] = []
 
     for hop in range(max_redirects + 1):
         resp = await client.request(
@@ -112,20 +115,34 @@ async def safe_request(
 
         # Check if response is a redirect (301, 302, 303, 307, 308)
         if not resp.is_redirect:
-            return resp, redirect_note
-
-        if hop >= max_redirects:
-            redirect_note = f"redirect blocked: maximum redirect hops ({max_redirects}) exceeded"
-            logger.warning(f"Max redirects ({max_redirects}) exceeded for {url}")
+            setattr(resp, "redirect_chain", redirect_chain)
+            setattr(resp, "final_url", current_url)
             return resp, redirect_note
 
         location = resp.headers.get("location")
         if not location:
             # Redirect response without Location header
+            setattr(resp, "redirect_chain", redirect_chain)
+            setattr(resp, "final_url", current_url)
             return resp, redirect_note
 
         # Resolve next hop URL (handles relative paths, protocol-relative, and full URLs)
         next_url = str(httpx.URL(current_url).join(location))
+
+        redirect_chain.append({
+            "hop": hop + 1,
+            "status_code": resp.status_code,
+            "url": current_url,
+            "location": location,
+            "next_url": next_url,
+        })
+
+        if hop >= max_redirects:
+            redirect_note = f"redirect blocked: maximum redirect hops ({max_redirects}) exceeded"
+            logger.warning(f"Max redirects ({max_redirects}) exceeded for {url}")
+            setattr(resp, "redirect_chain", redirect_chain)
+            setattr(resp, "final_url", current_url)
+            return resp, redirect_note
 
         # Check for authority change (host, port, or scheme)
         orig_parsed = httpx.URL(current_url)
@@ -189,4 +206,7 @@ async def safe_request(
 
         current_url = next_url
 
-    return last_resp or resp, redirect_note
+    final_resp = last_resp or resp
+    setattr(final_resp, "redirect_chain", redirect_chain)
+    setattr(final_resp, "final_url", current_url)
+    return final_resp, redirect_note

@@ -229,13 +229,51 @@ async def main():
     assert res.returncode == 0, f"0006 re-upgrade failed: {res.stderr}"
     print("  [PASS] 0006 re-upgrade round trip verified.")
 
-    # 12. Teardown
+    # 12. Upgrade 0007_evidence_repro_fields
+    print("\n[STEP 12] Upgrading to 0007_evidence_repro_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0007_evidence_repro_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0007 upgrade failed: {res.stderr}\n{res.stdout}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0007_evidence_repro_fields"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'finding_evidence';"
+        ))).fetchall()]
+        assert "original_request_url" in cols
+        assert "redirect_chain" in cols
+        assert "expected_status_code" in cols
+        assert "final_destination_url" in cols
+    print("  [PASS] 0007 upgrade verified.")
+
+    # 13. Downgrade 0007 -> 0006
+    print("\n[STEP 13] Downgrading 0007 -> 0006_finding_assignment...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "downgrade", "0006_finding_assignment"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0007 downgrade failed: {res.stderr}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0006_finding_assignment"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'finding_evidence';"
+        ))).fetchall()]
+        assert "original_request_url" not in cols
+        assert "redirect_chain" not in cols
+        assert "expected_status_code" not in cols
+        assert "final_destination_url" not in cols
+    print("  [PASS] 0007 downgrade verified successfully.")
+
+    # 14. Re-upgrade 0007
+    print("\n[STEP 14] Re-upgrading to 0007_evidence_repro_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0007_evidence_repro_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0007 re-upgrade failed: {res.stderr}"
+    print("  [PASS] 0007 re-upgrade round trip verified.")
+
+    # 15. Teardown
     await eng.dispose()
     eng_admin = create_async_engine(admin_url, isolation_level="AUTOCOMMIT")
     async with eng_admin.connect() as conn:
         await conn.execute(sa.text("DROP DATABASE IF EXISTS pentesa_migtest;"))
     await eng_admin.dispose()
-    print("\n[STEP 12] Teardown complete. Scratch DB dropped.")
+    print("\n[STEP 15] Teardown complete. Scratch DB dropped.")
     print("=" * 80)
     print("ALL MIGRATION CHECKS PASSED ON POSTGRESQL SCRATCH DATABASE.")
     print("=" * 80)

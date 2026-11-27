@@ -12,6 +12,10 @@ class FindingEvidenceCreate(BaseModel):
     raw_request: str = Field(..., description="Raw HTTP request stream")
     raw_response: str = Field(..., description="Raw HTTP response stream")
     reproduction_curl: Optional[str] = Field(None, description="Optional pre-generated curl command")
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     screenshot_path: Optional[str] = None
 
 
@@ -26,6 +30,10 @@ class FindingEvidenceResponse(BaseModel):
     reproduction_curl: str
     request_hash_sha256: str
     response_hash_sha256: str
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     screenshot_path: Optional[str] = None
     captured_at: datetime
 
@@ -115,6 +123,10 @@ class FindingCreate(BaseModel):
     raw_request: Optional[str] = None
     raw_response: Optional[str] = None
     reproduction_curl: Optional[str] = None
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     is_simulated: Optional[bool] = Field(default=None, description="Tag finding as mock/simulated")
 
 

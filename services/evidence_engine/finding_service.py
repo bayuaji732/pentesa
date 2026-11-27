@@ -251,6 +251,7 @@ class FindingService:
         target_url: str,
         resp: httpx.Response,
         expected_status_code: Optional[int] = None,
+        evidence: Optional[List[FindingEvidence]] = None,
     ) -> Tuple[bool, str]:
         """Empirically classify HTTP retest outcome against finding vulnerability class."""
         status_code = resp.status_code
@@ -261,17 +262,40 @@ class FindingService:
         cwe = (finding.cwe_id or "").upper()
         title_low = (finding.title or "").lower()
 
-        if expected_status_code is not None:
-            if status_code == expected_status_code:
+        target_expected_st = expected_status_code
+        ev_list = evidence if evidence is not None else finding.__dict__.get("evidence")
+        if target_expected_st is None and ev_list:
+            for ev in ev_list:
+                if getattr(ev, "expected_status_code", None) is not None:
+                    target_expected_st = ev.expected_status_code
+                    break
+
+        if target_expected_st is not None:
+            if status_code == target_expected_st:
                 return (
                     True,
-                    f"Empirical probe to {target_url} received HTTP {status_code} matching expected patched behavior.",
+                    f"Empirical probe to {target_url} received HTTP {status_code} matching expected behavior (target expectation {target_expected_st}).",
                 )
-            if expected_status_code in (400, 401, 403, 404, 410, 422):
+            if target_expected_st in (400, 401, 403, 404, 410, 422):
                 return (
                     False,
-                    f"Empirical probe to {target_url} returned HTTP {status_code} instead of expected HTTP {expected_status_code}.",
+                    f"Empirical probe to {target_url} returned HTTP {status_code} instead of expected HTTP {target_expected_st}.",
                 )
+
+        # Check redirect expectations in redirect_chain
+        if target_expected_st is None and ev_list:
+            for ev in ev_list:
+                chain = getattr(ev, "redirect_chain", None)
+                if chain and isinstance(chain, list) and len(chain) > 0:
+                    first_hop = chain[0]
+                    if isinstance(first_hop, dict):
+                        exp_hop_st = first_hop.get("status_code") or first_hop.get("status")
+                        if exp_hop_st and status_code == exp_hop_st:
+                            loc = resp.headers.get("location") or ""
+                            return (
+                                True,
+                                f"Empirical probe to {target_url} received HTTP {status_code} with redirect to {loc} matching stored redirect expectation.",
+                            )
 
         if status_code in (400, 401, 403, 404, 410, 422, 429):
             return (
@@ -608,6 +632,10 @@ class FindingService:
                     reproduction_curl=repro_curl,
                     request_hash_sha256=compute_stream_hash(sanitized_req),
                     response_hash_sha256=compute_stream_hash(sanitized_resp),
+                    original_request_url=getattr(payload, "original_request_url", None),
+                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    expected_status_code=getattr(payload, "expected_status_code", None),
+                    final_destination_url=getattr(payload, "final_destination_url", None),
                 )
                 self.session.add(evidence)
 
@@ -696,6 +724,10 @@ class FindingService:
                     reproduction_curl=repro_curl,
                     request_hash_sha256=compute_stream_hash(sanitized_req),
                     response_hash_sha256=compute_stream_hash(sanitized_resp),
+                    original_request_url=getattr(payload, "original_request_url", None) or resolved_url,
+                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    expected_status_code=getattr(payload, "expected_status_code", None),
+                    final_destination_url=getattr(payload, "final_destination_url", None),
                 )
                 self.session.add(evidence)
 
@@ -764,6 +796,10 @@ class FindingService:
                         reproduction_curl=repro_curl,
                         request_hash_sha256=compute_stream_hash(sanitized_req),
                         response_hash_sha256=compute_stream_hash(sanitized_resp),
+                        original_request_url=getattr(payload, "original_request_url", None),
+                        redirect_chain=getattr(payload, "redirect_chain", None),
+                        expected_status_code=getattr(payload, "expected_status_code", None),
+                        final_destination_url=getattr(payload, "final_destination_url", None),
                     )
                     self.session.add(evidence)
 
@@ -1004,6 +1040,7 @@ class FindingService:
                 target_url=target_url,
                 resp=resp,
                 expected_status_code=payload.expected_status_code,
+                evidence=finding.evidence,
             )
             repro_success = not is_remediated
             new_status = "Remediated" if is_remediated else "Confirmed"

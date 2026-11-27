@@ -100,6 +100,8 @@ class FindingCreate(BaseModel):
     cvss_score: Optional[float] = Field(default=None, ge=0.0, le=10.0)
     cvss_vector: Optional[str] = None
     affected_parameter: Optional[str] = None
+    dedup_signature: Optional[str] = None
+    occurrence_count: int = 1
     detection_source: str = Field(default="manual")
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None
@@ -169,6 +171,8 @@ class FindingResponse(BaseModel):
     cwe_id: Optional[str] = None
     owasp_category: Optional[str] = None
     affected_parameter: Optional[str] = None
+    dedup_signature: Optional[str] = None
+    occurrence_count: int = 1
     detection_source: str
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None

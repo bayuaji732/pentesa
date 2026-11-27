@@ -153,13 +153,57 @@ async def main():
     assert res.returncode == 0, f"0004 re-upgrade failed: {res.stderr}"
     print("  [PASS] 0004 re-upgrade round trip verified.")
 
-    # 6. Teardown
+    # 6. Upgrade 0005_dedup_fields
+    print("\n[STEP 6] Upgrading to 0005_dedup_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0005_dedup_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0005 upgrade failed: {res.stderr}\n{res.stdout}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0005_dedup_fields"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'findings';"
+        ))).fetchall()]
+        assert "dedup_signature" in cols
+        assert "occurrence_count" in cols
+
+        # Check backfill values
+        rows = (await conn.execute(sa.text(
+            "SELECT title, dedup_signature, occurrence_count FROM findings ORDER BY title;"
+        ))).fetchall()
+        for r in rows:
+            print(f"    Title: {r[0]} | Dedup Signature: {r[1]} | Count: {r[2]}")
+            assert r[1] is not None
+            assert len(r[1]) == 64
+            assert r[2] == 1
+    print("  [PASS] 0005 deterministic backfill validated.")
+
+    # 7. Downgrade 0005 -> 0004
+    print("\n[STEP 7] Downgrading 0005 -> 0004_add_cvss_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "downgrade", "0004_add_cvss_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0005 downgrade failed: {res.stderr}"
+    async with eng.connect() as conn:
+        rev = (await conn.execute(sa.text("SELECT version_num FROM alembic_version;"))).scalar()
+        assert rev == "0004_add_cvss_fields"
+        cols = [r[0] for r in (await conn.execute(sa.text(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'findings';"
+        ))).fetchall()]
+        assert "dedup_signature" not in cols
+        assert "occurrence_count" not in cols
+    print("  [PASS] 0005 downgrade verified successfully.")
+
+    # 8. Re-upgrade 0005
+    print("\n[STEP 8] Re-upgrading to 0005_dedup_fields...")
+    res = subprocess.run([sys.executable, "-m", "alembic", "upgrade", "0005_dedup_fields"], env=env_mig, capture_output=True, text=True)
+    assert res.returncode == 0, f"0005 re-upgrade failed: {res.stderr}"
+    print("  [PASS] 0005 re-upgrade round trip verified.")
+
+    # 9. Teardown
     await eng.dispose()
     eng_admin = create_async_engine(admin_url, isolation_level="AUTOCOMMIT")
     async with eng_admin.connect() as conn:
         await conn.execute(sa.text("DROP DATABASE IF EXISTS pentesa_migtest;"))
     await eng_admin.dispose()
-    print("\n[STEP 6] Teardown complete. Scratch DB dropped.")
+    print("\n[STEP 9] Teardown complete. Scratch DB dropped.")
     print("=" * 80)
     print("ALL MIGRATION CHECKS PASSED ON POSTGRESQL SCRATCH DATABASE.")
     print("=" * 80)

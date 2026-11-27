@@ -27,6 +27,7 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_finding_severity", "project_id", "severity"),
         Index("ix_finding_status", "project_id", "status"),
         Index("ix_finding_wstg", "project_id", "wstg_id"),
+        Index("uq_findings_project_dedup", "project_id", "dedup_signature", unique=True),
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -53,6 +54,8 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     cwe_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # e.g. "CWE-89"
     owasp_category: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)  # e.g. "A03:2021-Injection"
     affected_parameter: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    dedup_signature: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
     detection_source: Mapped[str] = mapped_column(String(100), nullable=False)  # nuclei, ffuf, agent_auth, manual
     status: Mapped[str] = mapped_column(
         String(50), default="Detected", nullable=False

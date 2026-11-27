@@ -68,6 +68,7 @@ async def verify_audit_integrity(
             "id": str(r.id),
             "project_id": str(r.project_id) if r.project_id else None,
             "user_id": str(r.user_id) if r.user_id else None,
+            "user_email": r.user_email,
             "action": r.action,
             "resource_type": r.resource_type,
             "resource_id": r.resource_id,
@@ -75,6 +76,7 @@ async def verify_audit_integrity(
             "ip_address": r.ip_address,
             "prev_hash": r.prev_hash,
             "hash": r.hash,
+            "hash_version": r.hash_version,
             "timestamp": r.created_at
         })
 

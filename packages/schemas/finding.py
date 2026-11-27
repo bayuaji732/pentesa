@@ -82,6 +82,7 @@ class FindingStatusUpdate(BaseModel):
         ...,
         description="Detected, Triaged, Validating, Confirmed, False Positive, Needs Manual Review, Remediated, Retested, Accepted Risk"
     )
+    justification: Optional[str] = Field(default=None, description="Auditable justification for transition")
 
 
 class FindingCVSSUpdate(BaseModel):
@@ -183,15 +184,15 @@ class FindingResponse(BaseModel):
     confidence: str
     cvss_score: Optional[float] = None
     cvss_vector: Optional[str] = None
-    cvss_version: str = "4.0"
-    cvss_source: str = "ESTIMATED"
+    cvss_version: Optional[str] = "4.0"
+    cvss_source: Optional[str] = "ESTIMATED"
     cvss_reviewed_by: Optional[uuid.UUID] = None
     cvss_reviewed_at: Optional[datetime] = None
     cwe_id: Optional[str] = None
     owasp_category: Optional[str] = None
     affected_parameter: Optional[str] = None
     dedup_signature: Optional[str] = None
-    occurrence_count: int = 1
+    occurrence_count: Optional[int] = 1
     assigned_to: Optional[uuid.UUID] = None
     assignee_email: Optional[str] = None
     detection_source: str
@@ -201,6 +202,21 @@ class FindingResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     evidence: List[FindingEvidenceResponse] = Field(default_factory=list)
+
+    @field_validator("cvss_version", mode="before")
+    @classmethod
+    def coerce_cvss_version(cls, v: Any) -> str:
+        return v or "4.0"
+
+    @field_validator("cvss_source", mode="before")
+    @classmethod
+    def coerce_cvss_source(cls, v: Any) -> str:
+        return v or "ESTIMATED"
+
+    @field_validator("occurrence_count", mode="before")
+    @classmethod
+    def coerce_occurrence_count(cls, v: Any) -> int:
+        return 1 if v is None else int(v)
 
     @field_validator("is_simulated", mode="before")
     @classmethod

@@ -78,7 +78,7 @@ def upgrade() -> None:
             with op.batch_alter_table("findings") as batch_op:
                 batch_op.add_column(sa.Column("cvss_version", sa.String(10), server_default="4.0", nullable=False))
                 batch_op.add_column(sa.Column("cvss_source", sa.String(20), server_default="ESTIMATED", nullable=False))
-                batch_op.add_column(sa.Column("cvss_reviewed_by", sa.Uuid(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True))
+                batch_op.add_column(sa.Column("cvss_reviewed_by", sa.Uuid(), sa.ForeignKey("users.id", name="fk_findings_cvss_reviewed_by", ondelete="RESTRICT"), nullable=True))
                 batch_op.add_column(sa.Column("cvss_reviewed_at", sa.DateTime(timezone=True), nullable=True))
 
     # Deterministic backfill

@@ -34,7 +34,7 @@ def upgrade() -> None:
         else:
             with op.batch_alter_table("findings") as batch_op:
                 batch_op.add_column(
-                    sa.Column("assigned_to", sa.Uuid(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+                    sa.Column("assigned_to", sa.Uuid(), sa.ForeignKey("users.id", name="fk_findings_assigned_to", ondelete="RESTRICT"), nullable=True)
                 )
                 batch_op.create_index("ix_findings_assigned_to", ["assigned_to"])
 

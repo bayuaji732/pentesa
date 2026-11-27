@@ -1100,7 +1100,7 @@ class FindingService:
         await self.session.commit()
         await sync_wstg_instance_for_finding(self.session, project_id, finding.wstg_id)
 
-        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        now_utc = datetime.now(timezone.utc)
         return FindingRetestResponse(
             finding_id=finding.id,
             previous_status=previous_status,

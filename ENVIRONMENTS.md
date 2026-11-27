@@ -55,6 +55,16 @@ Pentesa maintains strict separation across three official containerized environm
 - **Network Boundaries:** `pentesa-internal` bridge network.
 - **Safety Rule:** Audit testing against `pentesa-prod` is permitted strictly under the Phase 6 Supplement protocol: mandatory pre-test full backup (`pg_dump` + volume replicas), throwaway `p6test-` accounts only, zero direct database modifications outside rolled-back transactions, temporary network attachment with verified detachment, and full restoration verification back to baseline.
 
+#### 2.2.1 Deployment & Upgrade Lifecycle for Platform Recipients
+- **Fresh Install on an Empty Database:**
+  1. Configure `.env.production` from `.env.example` with cryptographically secure secret keys and initial admin credentials.
+  2. Launch stack: `docker compose -p pentesa-prod --env-file .env.production up -d --build`.
+  3. The one-shot `migration` service applies all Alembic database revisions (`alembic upgrade head`) before API and worker services begin processing. The API server then provisions the initial administrator specified in `PENTESA_BOOTSTRAP_ADMIN_*`.
+- **Existing Install Upgrade:**
+  1. Fetch latest changes: `git pull origin main`.
+  2. Deploy updates: `docker compose -p pentesa-prod --env-file .env.production up -d --build`.
+  3. The one-shot `migration` service detects the existing database state and applies any new schema revisions (e.g. `0002_fix_audit_fk_and_hash`, `0003_add_password_changed_at`) under PostgreSQL transactional advisory lock serialization (`84729103`). All existing accounts, projects, findings, and cryptographic audit trails are preserved without corruption or data loss.
+
 ---
 
 ### 2.3 Vulnerability Benchmark Target Lab (`pentesa-bench`)

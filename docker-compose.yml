@@ -2,6 +2,28 @@ name: pentesa-prod
 
 services:
   # ---------------------------------------------------------------------------
+  # 0. Pentesa Database Migration Runner (One-Shot)
+  # ---------------------------------------------------------------------------
+  migration:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: pentesa-migration
+    restart: "no"
+    env_file:
+      - .env.production
+    environment:
+      - PENTESA_ENV=production
+      - PENTESA_DEBUG=false
+      - PENTESA_DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pentesa_user}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:-pentesa}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - pentesa-internal
+
+  # ---------------------------------------------------------------------------
   # 1. Pentesa Core API Backend
   # ---------------------------------------------------------------------------
   api:
@@ -52,6 +74,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migration:
+        condition: service_completed_successfully
     networks:
       - pentesa-internal
 

@@ -121,10 +121,25 @@ Ensure the following critical variables are configured in `.env.production`:
 
 ### 2. Start the Production Stack
 
+#### Fresh Install on an Empty Database
+1. Ensure your `.env.production` is configured with required secrets, passwords, and bootstrap admin credentials.
+2. Start the Compose stack:
 ```bash
-# Bring up all 5 services in the background using .env.production
 docker compose -p pentesa-prod --env-file .env.production up -d --build
 ```
+On initial startup, the one-shot `migration` container automatically applies all Alembic database migrations (`alembic upgrade head`) before `api` or `worker` start. The API then initializes baseline catalogs and provisions the bootstrap administrator from `PENTESA_BOOTSTRAP_ADMIN_*`.
+
+#### Existing Install Upgrade
+To upgrade an existing installation:
+1. Pull the latest repository updates:
+```bash
+git pull origin main
+```
+2. Rebuild and bring up the services:
+```bash
+docker compose -p pentesa-prod --env-file .env.production up -d --build
+```
+The one-shot `migration` service executes `alembic upgrade head` under PostgreSQL advisory lock serialization (`84729103`), automatically applying all pending schema revisions (such as audit foreign key `RESTRICT` and hash versioning). Existing user accounts, projects, findings, and cryptographic audit records are preserved intact.
 
 ### 3. Verify Stack Health & Run Platform Smoke Test
 

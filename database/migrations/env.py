@@ -72,6 +72,7 @@ def do_run_migrations(connection) -> None:
     )
 
     with context.begin_transaction():
+        context.run_migrations()
         if connection.dialect.name == "postgresql":
             try:
                 connection.execute(
@@ -79,7 +80,6 @@ def do_run_migrations(connection) -> None:
                 )
             except Exception:
                 pass
-        context.run_migrations()
 
 
 async def run_async_migrations() -> None:

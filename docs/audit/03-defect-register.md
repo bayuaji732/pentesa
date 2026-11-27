@@ -595,3 +595,11 @@
 
 
 
+
+
+### 3.43 DEFECT-AUTH-04 / P3: Sub-Second Granularity Edge Case in Token Revocation (`iat` vs `password_changed_at`)
+- **Components:** `apps/api/dependencies.py:73`, `apps/api/routers/auth.py:270`, `packages/common/security.py`
+- **Severity:** **P3 (Low — Register Only; Superseded by SSO per ADR-010)**
+- **Problem:** JWT tokens carry an `iat` (Issued At) claim formatted as an integer Unix timestamp (second-level resolution). If a token is issued and a user rotates their password within the exact same wall-clock second, `int(token_iat) == int(password_changed_at.timestamp())`. Under strict `<` comparison (`token_iat < pwd_changed_ts`), a token issued fractions of a second before the password update in the same integer second remains valid until expiration.
+- **Root Cause:** Standard JWT specifications (RFC 7519) format `iat` as integer seconds since Unix epoch, whereas database timestamps (`DateTime(timezone=True)`) have microsecond precision.
+- **Remediation Status:** **Register Only (No implementation)**. Classified as formally superseded by Enterprise Single Sign-On (`ADR-010-sso-oidc-saml.md`), where session lifecycle and revocation are delegated to enterprise Identity Provider back-channel logout protocols.

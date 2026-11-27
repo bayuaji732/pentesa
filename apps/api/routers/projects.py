@@ -3,7 +3,7 @@
 import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -183,6 +183,7 @@ async def get_project(
 
 
 @router.put("/{project_id}", response_model=ProjectResponse)
+@router.patch("/{project_id}", response_model=ProjectResponse)
 async def update_project(
     project_id: uuid.UUID,
     payload: ProjectUpdate,
@@ -248,6 +249,16 @@ async def delete_project(
     project, _ = await verify_project_access(project_id, current_user, session, min_role="LEAD")
     project_name = project.name
 
+    # Audit Immutability Policy: Projects with audit history cannot be deleted; must be archived.
+    audit_count = await session.scalar(
+        select(func.count(AuditLog.id)).where(AuditLog.project_id == project_id)
+    )
+    if audit_count and audit_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete project with existing audit history; archive project instead."
+        )
+
     # Cancel any in-memory running workflow task tied to this project
     from apps.api.routers import agents as agents_router
 
@@ -300,9 +311,6 @@ async def delete_project(
     await session.execute(delete(Report).where(Report.project_id == project_id))
     await session.execute(delete(ScopeRule).where(ScopeRule.project_id == project_id))
     await session.execute(delete(ProjectMember).where(ProjectMember.project_id == project_id))
-
-    # Detach historical audit logs from deleted project while preserving cryptographic hash chain
-    await session.execute(update(AuditLog).where(AuditLog.project_id == project_id).values(project_id=None))
 
     await session.execute(delete(Project).where(Project.id == project_id))
     await session.flush()

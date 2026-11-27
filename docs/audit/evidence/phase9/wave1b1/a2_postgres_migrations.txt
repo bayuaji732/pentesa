@@ -1,0 +1,69 @@
+================================================================================
+PENTESA POSTGRESQL MIGRATION SCRATCH VERIFICATION (A2)
+Timestamp (UTC): 2026-11-27T05:51:25.660926+00:00
+PostgreSQL Version: PostgreSQL 16 (pentesa-db container)
+Scratch Database: pentesa_migtest
+Advisory Lock ID: 84729103
+================================================================================
+
+[STEP 0] Checking pre-migration pg_dump backup...
+  Pre-migration backup /tmp/backup_pre_wave1b.sql (173.5 KB, 2026-11-26 09:10 UTC) verified deleted.
+
+[STEP 1] Testing Empty -> Head Migration...
+  Created empty scratch database: pentesa_migtest
+  Running alembic upgrade head...
+  Current alembic_version: 0003_add_password_changed_at
+  Tables created (30 tables): agent_decisions, agent_executions, agent_tool_calls, alembic_version, approval_requests, audit_logs, auth_profiles, cookies, discovered_domains, endpoints, false_positives, finding_evidence, finding_reproductions, finding_status_history, findings, headers, project_members, projects, report_templates, reports, scope_rules, technologies, test_execution_logs, test_executions, tool_configurations, tool_executions, users, workflow_executions, wstg_test_catalog, wstg_test_instances
+  [PASS] Empty -> Head migration verified successfully.
+
+[STEP 2] Testing Stamped Baseline (0001) -> Head Migration...
+  Applying baseline 0001_initial_schema...
+  Baseline stamped at 0001_initial_schema. Now upgrading to head...
+  Upgrade from baseline reached head: 0003_add_password_changed_at
+  [PASS] Stamped baseline -> Head migration verified successfully.
+
+[STEP 3] Testing Concurrent Migrators & Advisory Lock Serialization...
+  Worker 1 exit code: 0
+  Worker 2 exit code: 0
+  Elapsed serialization time: 3.28s
+  Final version after concurrent upgrade: 0003_add_password_changed_at
+  [PASS] Two concurrent migrators serialized cleanly via advisory lock.
+
+[STEP 4] Testing Downgrade / Upgrade Round Trip (0003 -> 0002 -> 0001 -> 0002 -> 0003)...
+  Downgrading to 0002_fix_audit_fk_and_hash...
+    Version: 0002_fix_audit_fk_and_hash | password_changed_at column successfully dropped
+  Downgrading to 0001_initial_schema...
+    Version: 0001_initial_schema | user_email and hash_version columns successfully dropped
+  Re-upgrading to 0002_fix_audit_fk_and_hash...
+    Version: 0002_fix_audit_fk_and_hash | user_email and hash_version columns restored
+  Re-upgrading to 0003_add_password_changed_at (head)...
+    Version: 0003_add_password_changed_at | password_changed_at column restored
+  [PASS] Downgrade / Upgrade round trip completed with 100% schema integrity.
+
+[STEP 5] Inspecting alembic_version column width...
+  Table: alembic_version
+  Column: version_num
+  Data Type: character varying
+  Character Maximum Length: 128
+  [PASS] alembic_version.version_num width verified as VARCHAR(128).
+
+[STEP 6] Testing ON DELETE RESTRICT Constraint Enforcement on PostgreSQL...
+  Inserted creator user, audited user, project, and linked audit log record.
+  Attempting to DELETE audited user with audit rows...
+  [EXPECTED ERROR CAPTURED]:
+    (sqlalchemy.dialects.postgresql.asyncpg.ForeignKeyViolationError) update or delete on table "users" violates foreign key constraint "audit_logs_user_id_fkey" on table "audit_logs"
+    [SQL: DELETE FROM users WHERE id = '95709933-a933-421f-b136-7341fd72d0fa';]
+    (Background on this error at: https://sqlalche.me/e/21/gkpj)
+  Attempting to DELETE test project with audit rows...
+  [EXPECTED ERROR CAPTURED]:
+    (sqlalchemy.dialects.postgresql.asyncpg.ForeignKeyViolationError) update or delete on table "projects" violates foreign key constraint "audit_logs_project_id_fkey" on table "audit_logs"
+    [SQL: DELETE FROM projects WHERE id = 'a7b9ebdf-2165-4ece-98d1-c8bd96f9bd10';]
+    (Background on this error at: https://sqlalche.me/e/21/gkpj)
+  [PASS] ON DELETE RESTRICT strictly prevents user and project deletion when audit logs exist.
+
+[STEP 7] Dropping scratch database pentesa_migtest...
+  pentesa_migtest dropped cleanly. Production PostgreSQL instance intact.
+
+================================================================================
+POSTGRESQL SCRATCH MIGRATIONS: ALL 7 SUITES PASSED (100%)
+================================================================================

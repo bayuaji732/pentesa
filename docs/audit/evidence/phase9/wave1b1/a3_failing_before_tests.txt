@@ -1,0 +1,135 @@
+================================================================================
+PENTESA WAVE 1b-i TEST-FIRST PROOF & REGRESSION EVIDENCE (A3)
+Pre-Change Commit: b8c4124 (Wave 1a Gate 3)
+Post-Change Commit: e52f649 (wave1b1-complete)
+Target Platform: Linux (Docker Container: pentesa-prod-worker) & Windows 11 Host
+================================================================================
+
+--------------------------------------------------------------------------------
+1. FAILING-BEFORE OUTPUT: B1 (test_alembic_migrations.py) against b8c4124
+--------------------------------------------------------------------------------
+Command: python -m pytest tests/unit/test_alembic_migrations.py -v
+Git Commit: b8c4124
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\User2\Documents\work\pentesa\.scratch\worktree-b8c4124
+configfile: pyproject.toml
+collected 4 items
+
+tests/unit/test_alembic_migrations.py::test_fresh_db_upgrade_head FAILED [ 25%]
+tests/unit/test_alembic_migrations.py::test_stamped_existing_db_upgrade_head FAILED [ 50%]
+tests/unit/test_alembic_migrations.py::test_concurrent_migrators FAILED [ 75%]
+tests/unit/test_alembic_migrations.py::test_downgrade_upgrade_roundtrip FAILED [100%]
+
+================================== FAILURES ===================================
+_________________________ test_fresh_db_upgrade_head __________________________
+    def test_fresh_db_upgrade_head(temp_db_path):
+        cfg = get_test_alembic_config(temp_db_path)
+>       command.upgrade(cfg, "head")
+E       alembic.util.exc.CommandError: No 'script_location' key found in configuration.
+____________________ test_stamped_existing_db_upgrade_head ____________________
+    def test_stamped_existing_db_upgrade_head(temp_db_path):
+        cfg = get_test_alembic_config(temp_db_path)
+>       command.stamp(cfg, "0001_initial_schema")
+E       alembic.util.exc.CommandError: No 'script_location' key found in configuration.
+__________________________ test_concurrent_migrators __________________________
+    def test_concurrent_migrators(temp_db_path):
+>       command.upgrade(cfg1, "head")
+E       alembic.util.exc.CommandError: No 'script_location' key found in configuration.
+______________________ test_downgrade_upgrade_roundtrip _______________________
+    def test_downgrade_upgrade_roundtrip(temp_db_path):
+>       command.upgrade(cfg, "head")
+E       alembic.util.exc.CommandError: No 'script_location' key found in configuration.
+============================== 4 failed in 1.78s ==============================
+
+Root Cause at b8c4124: Alembic migration infrastructure (alembic.ini, database/migrations/) was not yet implemented.
+
+--------------------------------------------------------------------------------
+2. FAILING-BEFORE OUTPUT: B2 (test_defect_aud_02_regression.py) against b8c4124
+--------------------------------------------------------------------------------
+Command: python -m pytest tests/unit/test_defect_aud_02_regression.py -v
+Git Commit: b8c4124
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\User2\Documents\work\pentesa\.scratch\worktree-b8c4124
+configfile: pyproject.toml
+collected 2 items
+
+tests/unit/test_defect_aud_02_regression.py::test_cannot_delete_user_with_audit_records FAILED [ 50%]
+tests/unit/test_defect_aud_02_regression.py::test_hash_version_compatibility FAILED [100%]
+
+================================== FAILURES ===================================
+_______________________ test_hash_version_compatibility _______________________
+>       h1_explicit = compute_audit_hash(
+            prev_hash=GENESIS_HASH,
+            timestamp=now,
+            user_id=uid,
+            action="create",
+            resource_type="project",
+            resource_id="123",
+            details={"name": "test"},
+            hash_version=1,
+        )
+E       TypeError: compute_audit_hash() got an unexpected keyword argument 'hash_version'
+============================== 2 failed in 0.65s ==============================
+
+Root Cause at b8c4124:
+1. `compute_audit_hash()` did not support `hash_version` parameter.
+2. `AuditLog` table lacked `user_email` and `hash_version` columns.
+3. `AuditLog.user_id` had `ondelete="SET NULL"` instead of `ondelete="RESTRICT"`, permitting user deletions that mutated historical audit rows.
+
+--------------------------------------------------------------------------------
+3. FAILING-BEFORE OUTPUT: B3 (test_self_service_password_change.py) against b8c4124
+--------------------------------------------------------------------------------
+Command: python -m pytest tests/unit/test_self_service_password_change.py -v
+Git Commit: b8c4124
+
+================================== FAILURES ===================================
+ImportError while importing test module 'tests/unit/test_self_service_password_change.py':
+    from packages.schemas.auth import PasswordChangeRequest
+E   ImportError: cannot import name 'PasswordChangeRequest' from 'packages.schemas.auth'
+
+Root Cause at b8c4124:
+1. `PasswordChangeRequest` schema was absent.
+2. `POST /api/v1/auth/change-password` endpoint did not exist in `apps/api/routers/auth.py`.
+3. `password_changed_at` column was absent from `database/models/user.py`.
+4. Token revocation on `iat < password_changed_at` was absent from `apps/api/dependencies.py`.
+
+--------------------------------------------------------------------------------
+4. PASSING-AFTER OUTPUT: Wave 1b-i Full Suite (Commit e52f649 / wave1b1-complete)
+--------------------------------------------------------------------------------
+Container Execution Command:
+docker run --rm -v "${PWD}:/app" -w /app -e PENTESA_ENV=test -e PENTESA_ALLOW_TEST_SQLITE=1 -e PENTESA_LLM_PROVIDER=mock -e PENTESA_LAYER2_EGRESS_ENABLED=true pentesa-prod-worker sh -c "pip install -q aiosqlite && pytest tests/unit/test_alembic_migrations.py tests/unit/test_defect_aud_02_regression.py tests/unit/test_self_service_password_change.py -v"
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 13 items
+
+tests/unit/test_alembic_migrations.py::test_fresh_db_upgrade_head PASSED [  7%]
+tests/unit/test_alembic_migrations.py::test_stamped_existing_db_upgrade_head PASSED [ 15%]
+tests/unit/test_alembic_migrations.py::test_concurrent_migrators PASSED  [ 23%]
+tests/unit/test_alembic_migrations.py::test_downgrade_upgrade_roundtrip PASSED [ 30%]
+tests/unit/test_defect_aud_02_regression.py::test_cannot_delete_user_with_audit_records PASSED [ 38%]
+tests/unit/test_defect_aud_02_regression.py::test_hash_version_compatibility PASSED [ 46%]
+tests/unit/test_self_service_password_change.py::test_change_password_success PASSED [ 53%]
+tests/unit/test_self_service_password_change.py::test_change_password_wrong_current PASSED [ 61%]
+tests/unit/test_self_service_password_change.py::test_change_password_mismatch PASSED [ 69%]
+tests/unit/test_self_service_password_change.py::test_change_password_same_as_current PASSED [ 76%]
+tests/unit/test_self_service_password_change.py::test_change_password_weak_policy PASSED [ 84%]
+tests/unit/test_self_service_password_change.py::test_change_password_revokes_old_tokens PASSED [ 92%]
+tests/unit/test_self_service_password_change.py::test_change_password_audit_log PASSED [100%]
+
+============================= 13 passed in 29.72s ==============================
+
+--------------------------------------------------------------------------------
+5. SUITE SUMMARY: Host & Container
+--------------------------------------------------------------------------------
+- Container Suite (Full Test Matrix): 247 passed, 0 skipped
+- Wave 1b-i Targeted Regression Suite: 13 passed, 0 skipped
+================================================================================

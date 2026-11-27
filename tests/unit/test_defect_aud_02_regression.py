@@ -136,3 +136,74 @@ def test_hash_version_compatibility():
     ]
     is_valid, err, idx = verify_audit_chain(entries)
     assert is_valid is True, f"Mixed chain validation failed: {err}"
+
+
+@pytest.mark.asyncio
+async def test_cannot_delete_project_with_audit_records(client, admin_token, test_project, db_session):
+    """DEFECT-AUD-02.3: DELETE /projects/{id} is rejected with 409 Conflict when audit records exist."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    now = datetime.now(timezone.utc)
+
+    # Seed an audit log for this project
+    audit = AuditLog(
+        project_id=test_project.id,
+        user_id=test_project.created_by,
+        user_email="admin@example.com",
+        action="SCAN_STARTED",
+        resource_type="project",
+        resource_id=str(test_project.id),
+        details={"mode": "test"},
+        prev_hash=GENESIS_HASH,
+        hash="a" * 64,
+        hash_version=2,
+        created_at=now,
+    )
+    db_session.add(audit)
+    await db_session.commit()
+
+    # Attempt to delete the project via API -> MUST return 409 Conflict
+    resp = await client.delete(f"/api/v1/projects/{test_project.id}", headers=headers)
+    assert resp.status_code == 409
+    data = resp.json()
+    assert "Cannot delete project with existing audit history; archive project instead." in data["detail"]
+
+    # Verify project still exists in DB
+    proj_check = await db_session.get(type(test_project), test_project.id)
+    assert proj_check is not None
+
+    # Verify audit record still links to project
+    audit_check = await db_session.get(AuditLog, audit.id)
+    assert audit_check.project_id == test_project.id
+
+
+@pytest.mark.asyncio
+async def test_can_delete_project_without_audit_records(client, admin_token, test_project, db_session):
+    """DEFECT-AUD-02.4: DELETE /projects/{id} succeeds (204) when no audit history exists."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # Ensure no audit logs for this project
+    await db_session.execute(delete(AuditLog).where(AuditLog.project_id == test_project.id))
+    await db_session.commit()
+
+    # Delete project via API -> MUST return 204 No Content
+    resp = await client.delete(f"/api/v1/projects/{test_project.id}", headers=headers)
+    assert resp.status_code == 204
+
+    # Verify project is hard deleted from DB
+    proj_check = await db_session.get(type(test_project), test_project.id)
+    assert proj_check is None
+
+
+@pytest.mark.asyncio
+async def test_can_archive_project_with_audit_records(client, admin_token, test_project, db_session):
+    """DEFECT-AUD-02.5: Projects with audit history can be safely archived (status = ARCHIVED)."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    resp = await client.patch(
+        f"/api/v1/projects/{test_project.id}",
+        json={"status": "ARCHIVED"},
+        headers=headers
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ARCHIVED"

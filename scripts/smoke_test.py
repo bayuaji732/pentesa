@@ -97,8 +97,8 @@ def run_smoke_test(timeout_seconds: float = 30.0) -> bool:
                     print_status("Authentication (/api/v1/auth/login)", False, f"HTTP {r.status_code}: {r.text}")
                     all_passed = False
             except Exception as e:
-            print_status("Authentication (/api/v1/auth/login)", False, str(e))
-            all_passed = False
+                print_status("Authentication (/api/v1/auth/login)", False, str(e))
+                all_passed = False
 
         # Step 5: Authenticated Endpoints
         if access_token:

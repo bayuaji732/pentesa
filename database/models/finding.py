@@ -2,7 +2,9 @@
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
+if TYPE_CHECKING:
+    from database.models.user import User
 from sqlalchemy import (
     Boolean,
     DateTime,
@@ -27,6 +29,7 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         Index("ix_finding_severity", "project_id", "severity"),
         Index("ix_finding_status", "project_id", "status"),
         Index("ix_finding_wstg", "project_id", "wstg_id"),
+        Index("uq_findings_project_dedup", "project_id", "dedup_signature", unique=True),
     )
 
     project_id: Mapped[uuid.UUID] = mapped_column(
@@ -46,9 +49,18 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )  # Critical, High, Medium, Low, Informational
     cvss_score: Mapped[Optional[float]] = mapped_column(Numeric(3, 1), nullable=True)
     cvss_vector: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
+    cvss_version: Mapped[str] = mapped_column(String(10), default="4.0", server_default="4.0", nullable=False)
+    cvss_source: Mapped[str] = mapped_column(String(20), default="ESTIMATED", server_default="ESTIMATED", nullable=False)
+    cvss_reviewed_by: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=True)
+    cvss_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     cwe_id: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # e.g. "CWE-89"
     owasp_category: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)  # e.g. "A03:2021-Injection"
     affected_parameter: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    dedup_signature: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    assigned_to: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     detection_source: Mapped[str] = mapped_column(String(100), nullable=False)  # nuclei, ffuf, agent_auth, manual
     status: Mapped[str] = mapped_column(
         String(50), default="Detected", nullable=False
@@ -63,6 +75,7 @@ class Finding(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     # Relationships
     project: Mapped["Project"] = relationship("Project")
     endpoint: Mapped[Optional["Endpoint"]] = relationship("Endpoint")
+    assignee: Mapped[Optional["User"]] = relationship("User", foreign_keys=[assigned_to])
     evidence: Mapped[List["FindingEvidence"]] = relationship(
         "FindingEvidence",
         back_populates="finding",
@@ -101,6 +114,10 @@ class FindingEvidence(Base, UUIDPrimaryKeyMixin):
     reproduction_curl: Mapped[str] = mapped_column(Text, nullable=False)
     request_hash_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     response_hash_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_request_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
+    redirect_chain: Mapped[Optional[list]] = mapped_column(JSONType, nullable=True)
+    expected_status_code: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    final_destination_url: Mapped[Optional[str]] = mapped_column(String(2048), nullable=True)
     screenshot_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     captured_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

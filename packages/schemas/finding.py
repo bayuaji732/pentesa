@@ -12,6 +12,10 @@ class FindingEvidenceCreate(BaseModel):
     raw_request: str = Field(..., description="Raw HTTP request stream")
     raw_response: str = Field(..., description="Raw HTTP response stream")
     reproduction_curl: Optional[str] = Field(None, description="Optional pre-generated curl command")
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     screenshot_path: Optional[str] = None
 
 
@@ -26,6 +30,10 @@ class FindingEvidenceResponse(BaseModel):
     reproduction_curl: str
     request_hash_sha256: str
     response_hash_sha256: str
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     screenshot_path: Optional[str] = None
     captured_at: datetime
 
@@ -74,7 +82,19 @@ class FindingStatusUpdate(BaseModel):
         ...,
         description="Detected, Triaged, Validating, Confirmed, False Positive, Needs Manual Review, Remediated, Retested, Accepted Risk"
     )
-    justification: str = Field(..., min_length=5, description="Auditable justification for transition")
+    justification: Optional[str] = Field(default=None, description="Auditable justification for transition")
+
+
+class FindingCVSSUpdate(BaseModel):
+    """Payload to calibrate a finding's CVSS v4.0 vector."""
+    cvss_vector: str = Field(..., description="Valid CVSS v4.0 vector string starting with 'CVSS:4.0/'")
+    reason: str = Field(..., min_length=5, description="Auditable calibration reason")
+    justification: Optional[str] = Field(None, description="Auditable justification for transition")
+
+
+class FindingAssignRequest(BaseModel):
+    """Payload to assign or unassign a finding."""
+    assigned_to: Optional[uuid.UUID] = Field(None, description="User UUID to assign finding to, or None to unassign")
 
 
 class FindingCreate(BaseModel):
@@ -94,12 +114,20 @@ class FindingCreate(BaseModel):
     cvss_score: Optional[float] = Field(default=None, ge=0.0, le=10.0)
     cvss_vector: Optional[str] = None
     affected_parameter: Optional[str] = None
+    dedup_signature: Optional[str] = None
+    occurrence_count: int = 1
+    assigned_to: Optional[uuid.UUID] = None
+    assignee_email: Optional[str] = None
     detection_source: str = Field(default="manual")
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None
     raw_request: Optional[str] = None
     raw_response: Optional[str] = None
     reproduction_curl: Optional[str] = None
+    original_request_url: Optional[str] = None
+    redirect_chain: Optional[List[Dict[str, Any]]] = None
+    expected_status_code: Optional[int] = None
+    final_destination_url: Optional[str] = None
     is_simulated: Optional[bool] = Field(default=None, description="Tag finding as mock/simulated")
 
 
@@ -156,9 +184,17 @@ class FindingResponse(BaseModel):
     confidence: str
     cvss_score: Optional[float] = None
     cvss_vector: Optional[str] = None
+    cvss_version: Optional[str] = "4.0"
+    cvss_source: Optional[str] = "ESTIMATED"
+    cvss_reviewed_by: Optional[uuid.UUID] = None
+    cvss_reviewed_at: Optional[datetime] = None
     cwe_id: Optional[str] = None
     owasp_category: Optional[str] = None
     affected_parameter: Optional[str] = None
+    dedup_signature: Optional[str] = None
+    occurrence_count: Optional[int] = 1
+    assigned_to: Optional[uuid.UUID] = None
+    assignee_email: Optional[str] = None
     detection_source: str
     remediation_guidance: Optional[str] = None
     business_impact: Optional[str] = None
@@ -166,6 +202,21 @@ class FindingResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     evidence: List[FindingEvidenceResponse] = Field(default_factory=list)
+
+    @field_validator("cvss_version", mode="before")
+    @classmethod
+    def coerce_cvss_version(cls, v: Any) -> str:
+        return v or "4.0"
+
+    @field_validator("cvss_source", mode="before")
+    @classmethod
+    def coerce_cvss_source(cls, v: Any) -> str:
+        return v or "ESTIMATED"
+
+    @field_validator("occurrence_count", mode="before")
+    @classmethod
+    def coerce_occurrence_count(cls, v: Any) -> int:
+        return 1 if v is None else int(v)
 
     @field_validator("is_simulated", mode="before")
     @classmethod

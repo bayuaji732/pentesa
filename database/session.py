@@ -51,14 +51,19 @@ def run_migrations_programmatic(url: str = None) -> None:
 async def init_db(custom_engine: AsyncEngine = None) -> None:
     """Apply Alembic migrations or create tables in test sqlite."""
     target_engine = custom_engine or engine
-    url = str(target_engine.url)
-    if ":memory:" in url or ("sqlite" in url and "test" in (getattr(settings, "env", "") or "").lower()):
+    raw_url = target_engine.url.render_as_string(hide_password=False)
+    env = (getattr(settings, "env", "") or "").lower()
+
+    if ":memory:" in raw_url or ("sqlite" in raw_url and "test" in env):
         async with target_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+    elif env in ("production", "staging"):
+        # In production/staging, migrations run via the dedicated one-shot migration container (ADR-007)
+        pass
     else:
         import asyncio
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, run_migrations_programmatic, url)
+        await loop.run_in_executor(None, run_migrations_programmatic, raw_url)
 
 
 async def close_db(custom_engine: AsyncEngine = None) -> None:

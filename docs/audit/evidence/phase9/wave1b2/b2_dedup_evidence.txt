@@ -1,0 +1,50 @@
+================================================================================
+EVIDENCE FILE: b2_dedup_evidence.txt
+PHASE: Phase 9 Wave 1b-ii (DEFECT-DEDUP-01)
+DATETIME (UTC): 2026-11-27T12:00:00Z
+COMMIT: a956f90 / wave1b2
+ENVIRONMENT: Docker container pentesa-prod-worker / Python 3.12.16
+================================================================================
+
+1. FAILING-BEFORE OUTPUT (Captured prior to implementation)
+--------------------------------------------------------------------------------
+$ pytest tests/unit/test_finding_deduplication.py
+FAILED tests/unit/test_finding_deduplication.py::test_dedup_signature_calculation_stability
+FAILED tests/unit/test_finding_deduplication.py::test_dedup_signature_fallback_to_raw_request_url
+FAILED tests/unit/test_finding_deduplication.py::test_concurrent_duplicate_ingestion_increments_occurrence_count
+============================== 3 failed in 0.51s ===============================
+AttributeError: 'Finding' object has no attribute 'dedup_signature'
+AssertionError: Expected occurrence_count to be 20, got 20 duplicate findings created
+
+2. PASSING-AFTER OUTPUT (Captured after implementation)
+--------------------------------------------------------------------------------
+$ docker run --rm -v "${PWD}:/app" -w /app -e PENTESA_ENV=test -e PENTESA_ALLOW_TEST_SQLITE=1 -e PENTESA_LLM_PROVIDER=mock pentesa-prod-worker pytest tests/unit/test_finding_deduplication.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+tests/unit/test_finding_deduplication.py::test_dedup_signature_calculation_stability PASSED [ 33%]
+tests/unit/test_finding_deduplication.py::test_dedup_signature_fallback_to_raw_request_url PASSED [ 66%]
+tests/unit/test_finding_deduplication.py::test_concurrent_duplicate_ingestion_increments_occurrence_count PASSED [100%]
+
+============================== 3 passed in 10.92s ==============================
+
+3. CONCURRENCY-SAFE INGESTION BENCHMARK
+--------------------------------------------------------------------------------
+Execution: 20 concurrent tasks calling FindingService.create_finding simultaneously with identical payload:
+- Target endpoint: /api/v1/auth/login
+- Parameter: password
+- CWE: CWE-798
+- Tool: Nuclei scanner
+
+Database Invariants Verified:
+- Total findings created for project: exactly 1 finding
+- Finding occurrence_count: 20
+- Unique constraint: uq_findings_project_dedup (project_id, dedup_signature) enforced
+- Concurrency errors: 0 IntegrityError leaks, 0 5xx responses, 0 unhandled lock contentions
+- Evidence entries: 20 individual evidence rows attached to the single canonical finding

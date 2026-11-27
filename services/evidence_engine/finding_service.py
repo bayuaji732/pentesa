@@ -1,7 +1,7 @@
 """Findings management, status transition lifecycle, and false positive service."""
 
 import asyncio
-import datetime
+from datetime import datetime, timezone
 import hashlib
 import re
 import time
@@ -9,7 +9,7 @@ import uuid
 from typing import Any, Dict, List, Optional, Tuple, Union
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 import httpx
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -86,6 +86,46 @@ def _parse_raw_http_request(raw_request: str) -> Tuple[str, str, Dict[str, str],
 
     clean_body = body.strip() if body and body.strip() else None
     return method, req_target, headers, clean_body
+
+
+def generate_dedup_signature(
+    project_id: Union[uuid.UUID, str],
+    method: Optional[str],
+    endpoint_or_url: Optional[str],
+    parameter: Optional[str],
+    cwe_id: Optional[str],
+    raw_request: Optional[str] = None,
+) -> str:
+    """Generate SHA256 deduplication signature for a vulnerability finding.
+
+    Fixes DEFECT-DEDUP-01 (null-endpoint global|ANY over-clustering) by extracting
+    concrete target URL/path and HTTP method from raw_request when endpoint_id is NULL.
+    """
+    m = (method or "").strip().upper()
+    target = (endpoint_or_url or "").strip()
+
+    if (not target or not m or target.lower() == "global" or m == "ANY") and raw_request:
+        parsed_m, parsed_target, _, _ = _parse_raw_http_request(raw_request)
+        if parsed_m and (not m or m == "ANY"):
+            m = parsed_m.upper()
+        if parsed_target and (not target or target.lower() == "global"):
+            target = parsed_target
+
+    if target:
+        parsed = urlparse(target)
+        path = parsed.path or "/"
+        if len(path) > 1 and path.endswith("/"):
+            path = path.rstrip("/")
+        clean_path = path.lower()
+    else:
+        clean_path = "global"
+
+    clean_method = (m or "GET").upper()
+    clean_param = (parameter or "").strip().lower()
+    clean_cwe = (cwe_id or "").strip().upper()
+
+    sig_raw = f"{project_id}|{clean_path}|{clean_method}|{clean_param}|{clean_cwe}"
+    return hashlib.sha256(sig_raw.encode("utf-8")).hexdigest()
 
 
 class FindingService:
@@ -211,6 +251,7 @@ class FindingService:
         target_url: str,
         resp: httpx.Response,
         expected_status_code: Optional[int] = None,
+        evidence: Optional[List[FindingEvidence]] = None,
     ) -> Tuple[bool, str]:
         """Empirically classify HTTP retest outcome against finding vulnerability class."""
         status_code = resp.status_code
@@ -221,17 +262,40 @@ class FindingService:
         cwe = (finding.cwe_id or "").upper()
         title_low = (finding.title or "").lower()
 
-        if expected_status_code is not None:
-            if status_code == expected_status_code:
+        target_expected_st = expected_status_code
+        ev_list = evidence if evidence is not None else finding.__dict__.get("evidence")
+        if target_expected_st is None and ev_list:
+            for ev in ev_list:
+                if getattr(ev, "expected_status_code", None) is not None:
+                    target_expected_st = ev.expected_status_code
+                    break
+
+        if target_expected_st is not None:
+            if status_code == target_expected_st:
                 return (
                     True,
-                    f"Empirical probe to {target_url} received HTTP {status_code} matching expected patched behavior.",
+                    f"Empirical probe to {target_url} received HTTP {status_code} matching expected behavior (target expectation {target_expected_st}).",
                 )
-            if expected_status_code in (400, 401, 403, 404, 410, 422):
+            if target_expected_st in (400, 401, 403, 404, 410, 422):
                 return (
                     False,
-                    f"Empirical probe to {target_url} returned HTTP {status_code} instead of expected HTTP {expected_status_code}.",
+                    f"Empirical probe to {target_url} returned HTTP {status_code} instead of expected HTTP {target_expected_st}.",
                 )
+
+        # Check redirect expectations in redirect_chain
+        if target_expected_st is None and ev_list:
+            for ev in ev_list:
+                chain = getattr(ev, "redirect_chain", None)
+                if chain and isinstance(chain, list) and len(chain) > 0:
+                    first_hop = chain[0]
+                    if isinstance(first_hop, dict):
+                        exp_hop_st = first_hop.get("status_code") or first_hop.get("status")
+                        if exp_hop_st and status_code == exp_hop_st:
+                            loc = resp.headers.get("location") or ""
+                            return (
+                                True,
+                                f"Empirical probe to {target_url} received HTTP {status_code} with redirect to {loc} matching stored redirect expectation.",
+                            )
 
         if status_code in (400, 401, 403, 404, 410, 422, 429):
             return (
@@ -408,7 +472,8 @@ class FindingService:
                 selectinload(Finding.endpoint),
                 selectinload(Finding.reproductions),
                 selectinload(Finding.false_positives),
-                selectinload(Finding.status_history)
+                selectinload(Finding.status_history),
+                selectinload(Finding.assignee),
             )
             .where(Finding.id == normalized_finding_id)
         )
@@ -493,104 +558,270 @@ class FindingService:
             else None
         )
 
+        # DEFECT-FIND-03: CVSS v4.0 estimation and CWE vector mapping
+        from packages.common.cvss_service import calculate_cvss4, get_cwe_cvss4_mapping
+        calc_score = payload.cvss_score
+        calc_vector = payload.cvss_vector
+        calc_severity = payload.severity
+        calc_source = "ESTIMATED"
+        calc_version = "4.0"
+
+        if not calc_vector:
+            cwe_map = get_cwe_cvss4_mapping(payload.cwe_id)
+            if cwe_map:
+                calc_vector = cwe_map["vector"]
+                calc_score = cwe_map["score"]
+                calc_severity = cwe_map["severity"]
+        else:
+            try:
+                s, b = calculate_cvss4(calc_vector)
+                calc_score = s
+                calc_severity = b
+            except Exception:
+                pass
+
+        # DEFECT-DEDUP-01: Deduplication signature computation
+        method_for_dedup = None
+        target_for_dedup = None
+        if payload.raw_request:
+            parsed_m, parsed_t, _, _ = _parse_raw_http_request(payload.raw_request)
+            method_for_dedup = parsed_m
+            target_for_dedup = parsed_t
+        elif ep_obj:
+            method_for_dedup = ep_obj.http_method
+            target_for_dedup = ep_obj.url_path
+
+        dedup_sig = generate_dedup_signature(
+            project_id=project_id,
+            method=method_for_dedup,
+            endpoint_or_url=target_for_dedup or (ep_obj.url_path if ep_obj else None),
+            parameter=payload.affected_parameter,
+            cwe_id=payload.cwe_id,
+            raw_request=payload.raw_request,
+        )
+
+        # Check for existing duplicate finding in same project (concurrency-safe with_for_update)
+        dup_stmt = (
+            select(Finding)
+            .where(
+                Finding.project_id == project_id,
+                Finding.dedup_signature == dedup_sig,
+            )
+            .with_for_update()
+        )
+        existing = (await self.session.execute(dup_stmt)).scalar_one_or_none()
+        if existing:
+            await self.session.execute(
+                update(Finding)
+                .where(Finding.id == existing.id)
+                .values(
+                    occurrence_count=Finding.occurrence_count + 1,
+                    updated_at=datetime.now(timezone.utc)
+                )
+            )
+            if payload.raw_request and payload.raw_response:
+                sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
+                sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
+                repro_curl = "N/A"
+                if payload.reproduction_curl:
+                    repro_curl = redact_raw_stream(payload.reproduction_curl, custom_secrets=custom_secrets)
+                evidence = FindingEvidence(
+                    finding_id=existing.id,
+                    raw_request=sanitized_req,
+                    raw_response=sanitized_resp,
+                    reproduction_curl=repro_curl,
+                    request_hash_sha256=compute_stream_hash(sanitized_req),
+                    response_hash_sha256=compute_stream_hash(sanitized_resp),
+                    original_request_url=getattr(payload, "original_request_url", None),
+                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    expected_status_code=getattr(payload, "expected_status_code", None),
+                    final_destination_url=getattr(payload, "final_destination_url", None),
+                )
+                self.session.add(evidence)
+
+            await record_audit_log(
+                session=self.session,
+                action="FINDING_DUPLICATE_INGESTED",
+                resource_type="finding",
+                resource_id=str(existing.id),
+                project_id=project_id,
+                user_id=user_id,
+                details={
+                    "occurrence_count": existing.occurrence_count,
+                    "dedup_signature": dedup_sig,
+                },
+                ip_address=ip_address,
+                user_agent=user_agent
+            )
+            await self.session.commit()
+            return await self.get_finding(existing.id, project_id)
+
+        new_finding_id = uuid.uuid4()
         finding = Finding(
+            id=new_finding_id,
             project_id=project_id,
             endpoint_id=payload.endpoint_id,
             wstg_id=payload.wstg_id,
             title=clean_title,
             description=clean_desc,
-            severity=payload.severity,
+            severity=calc_severity,
             status=payload.status,
             confidence=payload.confidence,
             cwe_id=payload.cwe_id,
             owasp_category=payload.owasp_category,
-            cvss_score=payload.cvss_score,
-            cvss_vector=payload.cvss_vector,
+            cvss_score=calc_score,
+            cvss_vector=calc_vector,
+            cvss_version=calc_version,
+            cvss_source=calc_source,
             affected_parameter=payload.affected_parameter,
+            dedup_signature=dedup_sig,
+            occurrence_count=1,
             detection_source=payload.detection_source,
             remediation_guidance=clean_remed,
             business_impact=clean_impact,
             is_simulated=is_sim
         )
-        self.session.add(finding)
-        await self.session.flush()
+        try:
+            self.session.add(finding)
 
-        # If raw request/response were supplied, attach authentic forensic evidence
-        if payload.raw_request and payload.raw_response:
-            sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
-            sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
-            parsed_method, parsed_target, parsed_hdrs, parsed_body = _parse_raw_http_request(sanitized_req)
-            resolved_url = ""
-            if parsed_target.lower().startswith(("http://", "https://")):
-                resolved_url = parsed_target
-            else:
-                host_hdr = next((v for k, v in parsed_hdrs.items() if k.lower() == "host"), None)
-                if host_hdr:
-                    scheme = await self._resolve_scheme_for_host(project_id, host_hdr)
-                    clean_path = parsed_target if parsed_target.startswith("/") else f"/{parsed_target}"
-                    resolved_url = f"{scheme}://{host_hdr}{clean_path}"
-                elif ep_obj:
-                    ep_origin = await resolve_project_origin(self.session, project_id, ep_obj.fqdn)
-                    scheme = await self._resolve_scheme_for_host(project_id, ep_obj.fqdn)
-                    resolved_url = f"{ep_origin or f'{scheme}://{ep_obj.fqdn}'}{ep_obj.url_path}"
+            # If raw request/response were supplied, attach authentic forensic evidence
+            if payload.raw_request and payload.raw_response:
+                sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
+                sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
+                parsed_method, parsed_target, parsed_hdrs, parsed_body = _parse_raw_http_request(sanitized_req)
+                resolved_url = ""
+                if parsed_target.lower().startswith(("http://", "https://")):
+                    resolved_url = parsed_target
+                else:
+                    host_hdr = next((v for k, v in parsed_hdrs.items() if k.lower() == "host"), None)
+                    if host_hdr:
+                        scheme = await self._resolve_scheme_for_host(project_id, host_hdr)
+                        clean_path = parsed_target if parsed_target.startswith("/") else f"/{parsed_target}"
+                        resolved_url = f"{scheme}://{host_hdr}{clean_path}"
+                    elif ep_obj:
+                        ep_origin = await resolve_project_origin(self.session, project_id, ep_obj.fqdn)
+                        scheme = await self._resolve_scheme_for_host(project_id, ep_obj.fqdn)
+                        resolved_url = f"{ep_origin or f'{scheme}://{ep_obj.fqdn}'}{ep_obj.url_path}"
 
-            method_for_curl = parsed_method or (ep_obj.http_method if ep_obj else "GET")
-            if payload.reproduction_curl:
-                repro_curl = redact_raw_stream(payload.reproduction_curl, custom_secrets=custom_secrets)
-            elif resolved_url:
-                repro_curl = generate_reproduction_curl(
-                    method=method_for_curl,
-                    url=resolved_url,
-                    headers=parsed_hdrs,
-                    body=parsed_body,
-                    redact_auth=True,
+                method_for_curl = parsed_method or (ep_obj.http_method if ep_obj else "GET")
+                if payload.reproduction_curl:
+                    repro_curl = redact_raw_stream(payload.reproduction_curl, custom_secrets=custom_secrets)
+                elif resolved_url:
+                    repro_curl = generate_reproduction_curl(
+                        method=method_for_curl,
+                        url=resolved_url,
+                        headers=parsed_hdrs,
+                        body=parsed_body,
+                        redact_auth=True,
+                    )
+                else:
+                    repro_curl = "N/A"
+                repro_curl = redact_raw_stream(repro_curl, custom_secrets=custom_secrets)
+                evidence = FindingEvidence(
+                    finding_id=finding.id,
+                    raw_request=sanitized_req,
+                    raw_response=sanitized_resp,
+                    reproduction_curl=repro_curl,
+                    request_hash_sha256=compute_stream_hash(sanitized_req),
+                    response_hash_sha256=compute_stream_hash(sanitized_resp),
+                    original_request_url=getattr(payload, "original_request_url", None) or resolved_url,
+                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    expected_status_code=getattr(payload, "expected_status_code", None),
+                    final_destination_url=getattr(payload, "final_destination_url", None),
                 )
-            else:
-                repro_curl = "N/A"
-            repro_curl = redact_raw_stream(repro_curl, custom_secrets=custom_secrets)
-            evidence = FindingEvidence(
+                self.session.add(evidence)
+
+            # Record initial status in history
+            history = FindingStatusHistory(
                 finding_id=finding.id,
-                raw_request=sanitized_req,
-                raw_response=sanitized_resp,
-                reproduction_curl=repro_curl,
-                request_hash_sha256=compute_stream_hash(sanitized_req),
-                response_hash_sha256=compute_stream_hash(sanitized_resp),
+                previous_status="None",
+                new_status=finding.status,
+                changed_by=user_id,
+                justification="Initial detection registration"
             )
-            self.session.add(evidence)
+            self.session.add(history)
 
-        # Record initial status in history
-        history = FindingStatusHistory(
-            finding_id=finding.id,
-            previous_status="None",
-            new_status=finding.status,
-            changed_by=user_id,
-            justification="Initial detection registration"
-        )
-        self.session.add(history)
-        await self.session.commit()
-        await self.session.refresh(finding)
+            # Audit log creation
+            await record_audit_log(
+                session=self.session,
+                action="FINDING_CREATED",
+                resource_type="Finding",
+                resource_id=str(finding.id),
+                details={
+                    "title": finding.title,
+                    "severity": finding.severity,
+                    "status": finding.status,
+                    "cwe_id": finding.cwe_id,
+                    "wstg_id": finding.wstg_id,
+                    "dedup_signature": finding.dedup_signature,
+                    "occurrence_count": finding.occurrence_count
+                },
+                project_id=project_id,
+                user_id=user_id,
+                ip_address=ip_address,
+                user_agent=user_agent
+            )
 
-        # Audit log creation
-        await record_audit_log(
-            session=self.session,
-            action="FINDING_CREATED",
-            resource_type="Finding",
-            resource_id=str(finding.id),
-            details={
-                "title": finding.title,
-                "severity": finding.severity,
-                "status": finding.status,
-                "cwe_id": finding.cwe_id,
-                "wstg_id": finding.wstg_id
-            },
-            project_id=project_id,
-            user_id=user_id,
-            ip_address=ip_address,
-            user_agent=user_agent
-        )
-        await self.session.commit()
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            # Handle race condition where another worker inserted with identical dedup_sig
+            retry_stmt = (
+                select(Finding)
+                .where(
+                    Finding.project_id == project_id,
+                    Finding.dedup_signature == dedup_sig,
+                )
+            )
+            existing = (await self.session.execute(retry_stmt)).scalar_one_or_none()
+            if existing:
+                await self.session.execute(
+                    update(Finding)
+                    .where(Finding.id == existing.id)
+                    .values(
+                        occurrence_count=Finding.occurrence_count + 1,
+                        updated_at=datetime.now(timezone.utc)
+                    )
+                )
+                if payload.raw_request and payload.raw_response:
+                    sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
+                    sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
+                    repro_curl = "N/A"
+                    if payload.reproduction_curl:
+                        repro_curl = redact_raw_stream(payload.reproduction_curl, custom_secrets=custom_secrets)
+                    evidence = FindingEvidence(
+                        finding_id=existing.id,
+                        raw_request=sanitized_req,
+                        raw_response=sanitized_resp,
+                        reproduction_curl=repro_curl,
+                        request_hash_sha256=compute_stream_hash(sanitized_req),
+                        response_hash_sha256=compute_stream_hash(sanitized_resp),
+                        original_request_url=getattr(payload, "original_request_url", None),
+                        redirect_chain=getattr(payload, "redirect_chain", None),
+                        expected_status_code=getattr(payload, "expected_status_code", None),
+                        final_destination_url=getattr(payload, "final_destination_url", None),
+                    )
+                    self.session.add(evidence)
+
+                await record_audit_log(
+                    session=self.session,
+                    action="FINDING_DUPLICATE_INGESTED",
+                    resource_type="finding",
+                    resource_id=str(existing.id),
+                    project_id=project_id,
+                    user_id=user_id,
+                    details={
+                        "occurrence_count": existing.occurrence_count,
+                        "dedup_signature": dedup_sig,
+                    },
+                    ip_address=ip_address,
+                    user_agent=user_agent
+                )
+                await self.session.commit()
+                return await self.get_finding(existing.id, project_id)
+            raise
+
         await sync_wstg_instance_for_finding(self.session, project_id, finding.wstg_id)
-
         return await self.get_finding(finding.id, project_id)
 
     async def update_status(
@@ -809,6 +1040,7 @@ class FindingService:
                 target_url=target_url,
                 resp=resp,
                 expected_status_code=payload.expected_status_code,
+                evidence=finding.evidence,
             )
             repro_success = not is_remediated
             new_status = "Remediated" if is_remediated else "Confirmed"
@@ -868,7 +1100,7 @@ class FindingService:
         await self.session.commit()
         await sync_wstg_instance_for_finding(self.session, project_id, finding.wstg_id)
 
-        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        now_utc = datetime.now(timezone.utc)
         return FindingRetestResponse(
             finding_id=finding.id,
             previous_status=previous_status,
@@ -944,13 +1176,20 @@ class FindingService:
         signature_map: Dict[str, List[Finding]] = {}
 
         for f in findings:
-            path = f.endpoint.url_path if f.endpoint else "global"
-            method = f.endpoint.http_method if f.endpoint else "ANY"
-            param = f.affected_parameter or ""
-            cwe = f.cwe_id or ""
-
-            sig_raw = f"{project_id}|{path}|{method}|{param}|{cwe}".lower()
-            sig = hashlib.sha256(sig_raw.encode("utf-8")).hexdigest()
+            if getattr(f, "dedup_signature", None):
+                sig = f.dedup_signature
+            else:
+                raw_req = f.evidence[0].raw_request if f.evidence else None
+                path = f.endpoint.url_path if f.endpoint else None
+                method = f.endpoint.http_method if f.endpoint else None
+                sig = generate_dedup_signature(
+                    project_id=project_id,
+                    method=method,
+                    endpoint_or_url=path,
+                    parameter=f.affected_parameter,
+                    cwe_id=f.cwe_id,
+                    raw_request=raw_req,
+                )
 
             if sig not in signature_map:
                 signature_map[sig] = []

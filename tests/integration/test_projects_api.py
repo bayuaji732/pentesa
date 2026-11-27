@@ -157,19 +157,22 @@ async def test_delete_project_cascades_and_preserves_audit_chain(
     )
     assert wf_resp.status_code == 201
 
-    # 3. Delete project cleanly
+    # 3. Under DEFECT-AUD-02, projects with audit history cannot be hard deleted; must be archived
     del_resp = await client.delete(f"/api/v1/projects/{pid}", headers=headers)
-    assert del_resp.status_code == 204
+    assert del_resp.status_code == 409
+    assert "Cannot delete project with existing audit history; archive project instead." in del_resp.json()["detail"]
 
-    get_resp = await client.get(f"/api/v1/projects/{pid}", headers=headers)
-    assert get_resp.status_code == 404
+    # 4. Archive project cleanly via PATCH
+    archive_resp = await client.patch(
+        f"/api/v1/projects/{pid}",
+        json={"status": "ARCHIVED"},
+        headers=headers,
+    )
+    assert archive_resp.status_code == 200
+    assert archive_resp.json()["status"] == "ARCHIVED"
 
-    # 4. Audit hash chain remains tamper-evident and logs PROJECT_DELETED
+    # 5. Audit hash chain remains tamper-evident and logs PROJECT_ARCHIVED
     verify_resp = await client.get("/api/v1/audit-logs/verify", headers=headers)
     assert verify_resp.status_code == 200
     assert verify_resp.json()["is_valid"] is True
-
-    logs_resp = await client.get("/api/v1/audit-logs?action=PROJECT_DELETED", headers=headers)
-    assert logs_resp.status_code == 200
-    assert any(l["resource_id"] == pid for l in logs_resp.json())
 

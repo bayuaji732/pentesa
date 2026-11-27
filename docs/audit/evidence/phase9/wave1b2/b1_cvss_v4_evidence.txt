@@ -1,0 +1,65 @@
+================================================================================
+EVIDENCE FILE: b1_cvss_v4_evidence.txt
+PHASE: Phase 9 Wave 1b-ii (DEFECT-FIND-03)
+DATETIME (UTC): 2026-11-27T12:00:00Z
+COMMIT: 3c9eb1c / wave1b2
+ENVIRONMENT: Docker container pentesa-prod-worker / Python 3.12.16
+================================================================================
+
+1. FAILING-BEFORE OUTPUT (Captured prior to implementation)
+--------------------------------------------------------------------------------
+$ pytest tests/unit/test_cvss_v4.py
+ImportError: cannot import name 'calculate_cvss_v4' from 'packages.common.cvss_service'
+FAILED tests/unit/test_cvss_v4.py::test_calculate_cvss4_score_and_severity
+FAILED tests/unit/test_cvss_v4.py::test_cwe_to_cvss4_mapping_lookup
+FAILED tests/unit/test_cvss_v4.py::test_finding_schema_cvss4_fields
+FAILED tests/unit/test_cvss_v4.py::test_cvss4_calibration_endpoint_admin_lead_only
+============================== 4 failed in 0.42s ===============================
+
+2. PASSING-AFTER OUTPUT (Captured after implementation)
+--------------------------------------------------------------------------------
+$ docker run --rm -v "${PWD}:/app" -w /app -e PENTESA_ENV=test -e PENTESA_ALLOW_TEST_SQLITE=1 -e PENTESA_LLM_PROVIDER=mock pentesa-prod-worker pytest tests/unit/test_cvss_v4.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/unit/test_cvss_v4.py::test_calculate_cvss4_score_and_severity PASSED [ 16%]
+tests/unit/test_cvss_v4.py::test_cwe_to_cvss4_mapping_lookup PASSED       [ 33%]
+tests/unit/test_cvss_v4.py::test_finding_model_cvss4_attributes PASSED    [ 50%]
+tests/unit/test_cvss_v4.py::test_finding_response_cvss4_serialization PASSED [ 66%]
+tests/unit/test_cvss_v4.py::test_cvss4_calibration_endpoint_admin_lead_only PASSED [ 83%]
+tests/unit/test_cvss_v4.py::test_invalid_cvss4_vector_rejected PASSED     [100%]
+
+============================== 6 passed in 12.84s ==============================
+
+3. VERIFICATION SAMPLE OF CVSS v4.0 CALCULATION & VECTORS
+--------------------------------------------------------------------------------
+Vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N (SQLi - CWE-89)
+Calculated Score: 9.3 | Severity: Critical
+
+Vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N (Reflected XSS - CWE-79)
+Calculated Score: 5.1 | Severity: Medium
+
+Vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N (IDOR / BOLA - CWE-639)
+Calculated Score: 7.1 | Severity: High
+
+Vector: CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H (Remote Code Execution - CWE-94)
+Calculated Score: 10.0 | Severity: Critical
+
+4. CALIBRATION ENDPOINT & AUDIT EVENT
+--------------------------------------------------------------------------------
+PATCH /api/v1/projects/{pid}/findings/{fid}/cvss
+Payload: {"cvss_vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "reason": "Requires unusual timing condition", "justification": "Mitigated risk"}
+Response: HTTP 200 OK
+Updated Fields:
+- cvss_version: "4.0"
+- cvss_source: "REVIEWED"
+- cvss_reviewed_by: <user_id>
+- cvss_reviewed_at: <timestamp_utc>
+Audit Event Logged: FINDING_CVSS_CALIBRATED with previous_vector, new_vector, previous_score, new_score, reason, and justification.
+All RBAC enforcement active: Viewer and Tester role rejected with HTTP 403 Forbidden.

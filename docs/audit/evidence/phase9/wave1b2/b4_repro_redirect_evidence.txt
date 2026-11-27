@@ -1,0 +1,53 @@
+================================================================================
+EVIDENCE FILE: b4_repro_redirect_evidence.txt
+PHASE: Phase 9 Wave 1b-ii (DEFECT-REPRO-01)
+DATETIME (UTC): 2026-11-27T12:00:00Z
+COMMIT: 9f7da22 / wave1b2
+ENVIRONMENT: Docker container pentesa-prod-worker / Python 3.12.16
+================================================================================
+
+1. FAILING-BEFORE OUTPUT (Captured prior to implementation)
+--------------------------------------------------------------------------------
+$ pytest tests/unit/test_evidence_repro_replay.py
+TypeError: 'original_request_url' is an invalid keyword argument for FindingEvidence
+sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_() here.
+FAILED tests/unit/test_evidence_repro_replay.py::test_finding_evidence_stores_redirect_chain_and_expected_status
+FAILED tests/unit/test_evidence_repro_replay.py::test_retest_validates_against_stored_redirect_chain_without_target_rewrite
+FAILED tests/unit/test_evidence_repro_replay.py::test_retest_flags_broken_redirect_destination_as_unverified
+============================== 3 failed in 0.44s ===============================
+
+2. PASSING-AFTER OUTPUT (Captured after implementation)
+--------------------------------------------------------------------------------
+$ docker run --rm -v "${PWD}:/app" -w /app -e PENTESA_ENV=test -e PENTESA_ALLOW_TEST_SQLITE=1 -e PENTESA_LLM_PROVIDER=mock pentesa-prod-worker pytest tests/unit/test_evidence_repro_replay.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+tests/unit/test_evidence_repro_replay.py::test_finding_evidence_stores_redirect_chain_and_expected_status PASSED [ 33%]
+tests/unit/test_evidence_repro_replay.py::test_retest_validates_against_stored_redirect_chain_without_target_rewrite PASSED [ 66%]
+tests/unit/test_evidence_repro_replay.py::test_retest_flags_broken_redirect_destination_as_unverified PASSED [100%]
+
+============================== 3 passed in 10.45s ==============================
+
+3. REDIRECT CHAIN STORAGE & REPLAY INVARIANTS
+--------------------------------------------------------------------------------
+FindingEvidence Schema Enhancements:
+- original_request_url: String(2048) nullable
+- redirect_chain: JSON nullable (list of hops: status_code, url, location)
+- expected_status_code: Integer nullable
+- final_destination_url: String(2048) nullable
+
+Http Client Tracking (packages/common/http_client.py:safe_request):
+Tracks each redirect hop with its HTTP status, requested URL, and Location header.
+Attaches structured `resp.redirect_chain` and `resp.final_url` to the returned response.
+
+Replay Validation (services/evidence_engine/finding_service.py:_evaluate_retest_response):
+- Tests against the original target URL.
+- Never rewrites the test target to an arbitrary redirect location (which could escape scope).
+- Validates the empirical status code against the stored `expected_status_code`.
+- Validates that redirect hops and location targets match stored expectations.

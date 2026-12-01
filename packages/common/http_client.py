@@ -3,7 +3,9 @@ Scope-enforced HTTP client utilities with bounded redirect evaluation,
 per-hop scope checking, credential stripping, and cryptographic audit logging.
 """
 
+import asyncio
 import logging
+import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -19,6 +21,105 @@ from services.scope_engine.service import scope_service
 logger = logging.getLogger(__name__)
 
 MAX_REDIRECT_HOPS = 5
+DEFAULT_TOTAL_TIMEOUT_SECONDS = 15.0
+DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MiB
+DEFAULT_MAX_HEADER_BYTES = 64 * 1024      # 64 KiB
+DEFAULT_REDIRECT_TIME_BUDGET_SECONDS = 30.0
+
+
+def _resolve_total_timeout(client: httpx.AsyncClient, explicit_timeout: Optional[float]) -> float:
+    """Resolve effective cumulative per-request deadline (connect + headers + body streaming)."""
+    if explicit_timeout is not None:
+        return max(0.05, float(explicit_timeout))
+    client_timeout = getattr(client, "timeout", None)
+    if client_timeout is not None:
+        candidates = [
+            t for t in (
+                getattr(client_timeout, "read", None),
+                getattr(client_timeout, "connect", None),
+            )
+            if isinstance(t, (int, float)) and t > 0
+        ]
+        if candidates:
+            return min(DEFAULT_TOTAL_TIMEOUT_SECONDS, float(max(candidates)))
+    return DEFAULT_TOTAL_TIMEOUT_SECONDS
+
+
+async def _execute_bounded_request(
+    client: httpx.AsyncClient,
+    *,
+    method: str,
+    url: str,
+    headers: Dict[str, str],
+    content: Optional[bytes],
+    total_timeout: float,
+    max_body_bytes: int,
+    max_header_bytes: int,
+) -> httpx.Response:
+    """Execute a single non-following HTTP request with cumulative deadline, header cap, and streaming body cap."""
+    buf = bytearray()
+    truncated = False
+    truncation_reason: Optional[str] = None
+
+    try:
+        async with asyncio.timeout(total_timeout):
+            async with client.stream(
+                method=method,
+                url=url,
+                headers=headers,
+                content=content,
+                follow_redirects=False,
+            ) as stream_resp:
+                # 1. Enforce max response header bytes
+                raw_headers = getattr(stream_resp.headers, "raw", None)
+                if raw_headers is not None:
+                    header_bytes = sum(len(k) + len(v) + 4 for k, v in raw_headers)
+                else:
+                    header_bytes = sum(len(k) + len(v) + 4 for k, v in stream_resp.headers.items())
+                if max_header_bytes > 0 and header_bytes > max_header_bytes:
+                    raise httpx.ProtocolError(
+                        f"Response headers ({header_bytes} bytes) exceeded max_header_bytes ({max_header_bytes})"
+                    )
+
+                # 2. Stream body while enforcing max_body_bytes
+                async for chunk in stream_resp.aiter_bytes():
+                    if not chunk:
+                        continue
+                    if max_body_bytes > 0 and (len(buf) + len(chunk)) > max_body_bytes:
+                        remaining = max(0, max_body_bytes - len(buf))
+                        if remaining > 0:
+                            buf.extend(chunk[:remaining])
+                        truncated = True
+                        truncation_reason = f"response body exceeded max_body_bytes ({max_body_bytes})"
+                        break
+                    buf.extend(chunk)
+
+                materialized = httpx.Response(
+                    status_code=stream_resp.status_code,
+                    headers=stream_resp.headers,
+                    content=bytes(buf),
+                    request=stream_resp.request,
+                    extensions=stream_resp.extensions,
+                )
+    except TimeoutError as exc:
+        raise httpx.ReadTimeout(
+            f"Total request deadline ({total_timeout:.2f}s) exceeded for {url}"
+        ) from exc
+
+    setattr(materialized, "truncated", truncated)
+    setattr(materialized, "truncation_reason", truncation_reason)
+    setattr(materialized, "bytes_read", len(buf))
+    setattr(
+        materialized,
+        "evidence_metadata",
+        {
+            "truncated": truncated,
+            "truncation_reason": truncation_reason,
+            "bytes_read": len(buf),
+            "max_body_bytes": max_body_bytes,
+        },
+    )
+    return materialized
 
 
 async def safe_request(
@@ -37,6 +138,10 @@ async def safe_request(
     resolve_dns: bool = True,
     user_id: Optional[uuid.UUID] = None,
     ip_address: Optional[str] = None,
+    total_timeout: Optional[float] = None,
+    max_body_bytes: int = DEFAULT_MAX_BODY_BYTES,
+    max_header_bytes: int = DEFAULT_MAX_HEADER_BYTES,
+    redirect_time_budget: Optional[float] = None,
 ) -> Tuple[httpx.Response, Optional[str]]:
     """
     Execute an HTTP request adhering to SEC-RED-01:
@@ -84,33 +189,65 @@ async def safe_request(
     current_method = method.upper()
     current_headers = dict(headers or {})
     current_content = content
+    effective_total_timeout = _resolve_total_timeout(client, total_timeout)
+    effective_redirect_budget = (
+        max(0.05, float(redirect_time_budget))
+        if redirect_time_budget is not None
+        else min(DEFAULT_REDIRECT_TIME_BUDGET_SECONDS, effective_total_timeout * 2.0)
+    )
 
-    # 3. If redirect following is disabled, make a single non-following request
+    # 3. If redirect following is disabled, make a single bounded non-following request
     if not follow_redirects:
-        resp = await client.request(
+        resp = await _execute_bounded_request(
+            client,
             method=current_method,
             url=current_url,
             headers=current_headers,
             content=current_content,
-            follow_redirects=False,
+            total_timeout=effective_total_timeout,
+            max_body_bytes=max_body_bytes,
+            max_header_bytes=max_header_bytes,
         )
         setattr(resp, "redirect_chain", [])
         setattr(resp, "final_url", current_url)
         return resp, None
 
-    # 4. Bounded redirect evaluation loop
+    # 4. Bounded redirect evaluation loop with total redirect-time budget
     redirect_note: Optional[str] = None
     last_resp: Optional[httpx.Response] = None
     redirect_chain: List[Dict[str, Any]] = []
+    redirect_start = time.monotonic()
 
     for hop in range(max_redirects + 1):
-        resp = await client.request(
-            method=current_method,
-            url=current_url,
-            headers=current_headers,
-            content=current_content,
-            follow_redirects=False,
-        )
+        elapsed_redir = time.monotonic() - redirect_start
+        remaining_budget = effective_redirect_budget - elapsed_redir
+        if hop > 0 and remaining_budget <= 0:
+            redirect_note = f"redirect blocked: total redirect time budget ({effective_redirect_budget:.2f}s) exceeded"
+            logger.warning(f"Redirect time budget ({effective_redirect_budget:.2f}s) exceeded for {url}")
+            final_resp = last_resp
+            setattr(final_resp, "redirect_chain", redirect_chain)
+            setattr(final_resp, "final_url", current_url)
+            return final_resp, redirect_note
+
+        hop_deadline = min(effective_total_timeout, max(0.05, remaining_budget))
+        try:
+            resp = await _execute_bounded_request(
+                client,
+                method=current_method,
+                url=current_url,
+                headers=current_headers,
+                content=current_content,
+                total_timeout=hop_deadline,
+                max_body_bytes=max_body_bytes,
+                max_header_bytes=max_header_bytes,
+            )
+        except httpx.ReadTimeout:
+            if last_resp is not None and (time.monotonic() - redirect_start) >= effective_redirect_budget:
+                redirect_note = f"redirect blocked: total redirect time budget ({effective_redirect_budget:.2f}s) exceeded"
+                setattr(last_resp, "redirect_chain", redirect_chain)
+                setattr(last_resp, "final_url", current_url)
+                return last_resp, redirect_note
+            raise
         last_resp = resp
 
         # Check if response is a redirect (301, 302, 303, 307, 308)

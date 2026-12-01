@@ -53,6 +53,7 @@ COPY agents/ ./agents/
 COPY integrations/ ./integrations/
 COPY apps/ ./apps/
 COPY scripts/ ./scripts/
+COPY fonts/ ./fonts/
 
 # Bake pinned Nuclei templates and ffuf wordlists (TOOL-ASSETS-01 / P1)
 # SecLists common.txt pinned commit SHA: 0c618cfc28d1e68811b95c61cc9ab05bc10b0a02

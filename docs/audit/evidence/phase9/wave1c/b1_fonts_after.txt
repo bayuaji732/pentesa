@@ -1,0 +1,14 @@
+﻿=== WAVE 1C B1 PASSING-AFTER ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\User2\Documents\work\pentesa\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User2\Documents\work\pentesa
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.4.1.post1, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/unit/test_wave1c_fonts.py::test_bundled_ttf_files_and_licences_valid PASSED [ 50%]
+tests/unit/test_wave1c_fonts.py::test_register_report_fonts_and_embed_in_pdf PASSED [100%]
+
+============================== 2 passed in 0.08s ==============================

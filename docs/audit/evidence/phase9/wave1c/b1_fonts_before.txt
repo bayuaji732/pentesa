@@ -1,0 +1,66 @@
+﻿=== WAVE 1C B1 FAILING-BEFORE ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\User2\Documents\work\pentesa\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User2\Documents\work\pentesa
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.4.1.post1, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/unit/test_wave1c_fonts.py::test_bundled_ttf_files_and_licences_valid FAILED [ 50%]
+tests/unit/test_wave1c_fonts.py::test_register_report_fonts_and_embed_in_pdf FAILED [100%]
+
+================================== FAILURES ===================================
+__________________ test_bundled_ttf_files_and_licences_valid __________________
+
+    def test_bundled_ttf_files_and_licences_valid():
+        """All bundled Carlito & Liberation Sans TTF files and OFL/licence files must exist and be valid TrueType binaries."""
+        root = Path(__file__).resolve().parents[2]
+        expected_ttfs = [
+            root / "fonts" / "carlito" / "Carlito-Regular.ttf",
+            root / "fonts" / "carlito" / "Carlito-Bold.ttf",
+            root / "fonts" / "liberation" / "LiberationSans-Regular.ttf",
+            root / "fonts" / "liberation" / "LiberationSans-Bold.ttf",
+        ]
+        expected_licences = [
+            root / "fonts" / "carlito" / "LICENSE.txt",
+            root / "fonts" / "liberation" / "LICENSE.txt",
+        ]
+        for lic in expected_licences:
+            assert lic.exists() and lic.stat().st_size > 100, f"Missing licence file: {lic}"
+        for ttf in expected_ttfs:
+            assert ttf.exists(), f"Missing font file: {ttf}"
+            magic = ttf.read_bytes()[:4]
+>           assert magic == b"\x00\x01\x00\x00", f"{ttf.name} is not a valid TrueType binary (magic={magic!r})"
+E           AssertionError: LiberationSans-Regular.ttf is not a valid TrueType binary (magic=b'\n\n\n\n')
+E           assert b'\n\n\n\n' == b'\x00\x01\x00\x00'
+E             
+E             At index 0 diff: b'\n' != b'\x00'
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E             - b'\x00\x01\x00\x00'
+E             + b'\n\n\n\n'
+
+tests\unit\test_wave1c_fonts.py:26: AssertionError
+_________________ test_register_report_fonts_and_embed_in_pdf _________________
+
+tmp_path = WindowsPath('C:/Users/User2/AppData/Local/Temp/pytest-of-User/pytest-75/test_register_report_fonts_and0')
+
+    def test_register_report_fonts_and_embed_in_pdf(tmp_path):
+        """register_report_fonts registers Carlito & LiberationSans and embeds them in generated PDFs."""
+>       from services.reporting_engine.fonts import (
+            FONT_BODY,
+            FONT_BODY_BOLD,
+            FONT_SANS,
+            FONT_SANS_BOLD,
+            FONT_SUBSTITUTIONS,
+            register_report_fonts,
+        )
+E       ModuleNotFoundError: No module named 'services.reporting_engine.fonts'
+
+tests\unit\test_wave1c_fonts.py:31: ModuleNotFoundError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_wave1c_fonts.py::test_bundled_ttf_files_and_licences_valid
+FAILED tests/unit/test_wave1c_fonts.py::test_register_report_fonts_and_embed_in_pdf
+============================== 2 failed in 0.24s ==============================

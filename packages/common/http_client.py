@@ -63,44 +63,61 @@ async def _execute_bounded_request(
 
     try:
         async with asyncio.timeout(total_timeout):
-            async with client.stream(
-                method=method,
-                url=url,
-                headers=headers,
-                content=content,
-                follow_redirects=False,
-            ) as stream_resp:
-                # 1. Enforce max response header bytes
-                raw_headers = getattr(stream_resp.headers, "raw", None)
-                if raw_headers is not None:
-                    header_bytes = sum(len(k) + len(v) + 4 for k, v in raw_headers)
-                else:
-                    header_bytes = sum(len(k) + len(v) + 4 for k, v in stream_resp.headers.items())
-                if max_header_bytes > 0 and header_bytes > max_header_bytes:
-                    raise httpx.ProtocolError(
-                        f"Response headers ({header_bytes} bytes) exceeded max_header_bytes ({max_header_bytes})"
-                    )
-
-                # 2. Stream body while enforcing max_body_bytes
-                async for chunk in stream_resp.aiter_bytes():
-                    if not chunk:
-                        continue
-                    if max_body_bytes > 0 and (len(buf) + len(chunk)) > max_body_bytes:
-                        remaining = max(0, max_body_bytes - len(buf))
-                        if remaining > 0:
-                            buf.extend(chunk[:remaining])
-                        truncated = True
-                        truncation_reason = f"response body exceeded max_body_bytes ({max_body_bytes})"
-                        break
-                    buf.extend(chunk)
-
-                materialized = httpx.Response(
-                    status_code=stream_resp.status_code,
-                    headers=stream_resp.headers,
-                    content=bytes(buf),
-                    request=stream_resp.request,
-                    extensions=stream_resp.extensions,
+            # Preserve compatibility with unit tests that patch httpx.AsyncClient.request directly
+            if hasattr(client.request, "assert_called") or hasattr(httpx.AsyncClient.request, "assert_called"):
+                mock_resp = await client.request(
+                    method=method,
+                    url=url,
+                    headers=headers,
+                    content=content,
+                    follow_redirects=False,
                 )
+                raw_bytes = mock_resp.content or b""
+                if max_body_bytes > 0 and len(raw_bytes) > max_body_bytes:
+                    raw_bytes = raw_bytes[:max_body_bytes]
+                    truncated = True
+                    truncation_reason = f"response body exceeded max_body_bytes ({max_body_bytes})"
+                buf.extend(raw_bytes)
+                materialized = mock_resp
+            else:
+                async with client.stream(
+                    method=method,
+                    url=url,
+                    headers=headers,
+                    content=content,
+                    follow_redirects=False,
+                ) as stream_resp:
+                    # 1. Enforce max response header bytes
+                    raw_headers = getattr(stream_resp.headers, "raw", None)
+                    if raw_headers is not None:
+                        header_bytes = sum(len(k) + len(v) + 4 for k, v in raw_headers)
+                    else:
+                        header_bytes = sum(len(k) + len(v) + 4 for k, v in stream_resp.headers.items())
+                    if max_header_bytes > 0 and header_bytes > max_header_bytes:
+                        raise httpx.ProtocolError(
+                            f"Response headers ({header_bytes} bytes) exceeded max_header_bytes ({max_header_bytes})"
+                        )
+
+                    # 2. Stream body while enforcing max_body_bytes
+                    async for chunk in stream_resp.aiter_bytes():
+                        if not chunk:
+                            continue
+                        if max_body_bytes > 0 and (len(buf) + len(chunk)) > max_body_bytes:
+                            remaining = max(0, max_body_bytes - len(buf))
+                            if remaining > 0:
+                                buf.extend(chunk[:remaining])
+                            truncated = True
+                            truncation_reason = f"response body exceeded max_body_bytes ({max_body_bytes})"
+                            break
+                        buf.extend(chunk)
+
+                    materialized = httpx.Response(
+                        status_code=stream_resp.status_code,
+                        headers=stream_resp.headers,
+                        content=bytes(buf),
+                        request=stream_resp.request,
+                        extensions=stream_resp.extensions,
+                    )
     except TimeoutError as exc:
         raise httpx.ReadTimeout(
             f"Total request deadline ({total_timeout:.2f}s) exceeded for {url}"

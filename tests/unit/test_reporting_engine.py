@@ -112,24 +112,23 @@ def sample_report_context() -> ReportContext:
     )
 
 
-def test_report_renderer_html(tmp_path, sample_report_context):
-    """Verify HTML rendering compiles all 17 PTES sections and generates valid SHA-256."""
+def test_report_renderer_pdf_text_sections(tmp_path, sample_report_context):
+    """Verify corporate PDF rendering compiles required sections and generates valid SHA-256 (migrated from HTML in Wave 1c B3)."""
+    from pathlib import Path
+    from benchmark.p7b.score_p7b_template import extract_all_text
+
     renderer = ReportRenderer(output_dir=str(tmp_path))
-    file_path, file_hash = renderer.render_html(sample_report_context)
+    file_path, file_hash = renderer.render_pdf(sample_report_context)
 
     assert os.path.exists(file_path)
-    assert file_path.endswith(".html")
+    assert file_path.endswith(".pdf")
     assert len(file_hash) == 64
 
-    with open(file_path, "r", encoding="utf-8") as f:
-        content = f.read()
-
-    # Verify key sections
+    content = " ".join(extract_all_text(Path(file_path).read_bytes()).split())
     assert "Acme Health Portal Security Assessment" in content
     assert "Broken Object Level Authorization" in content
-    assert "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N" in content
-    assert "RAW HTTP REQUEST STREAM" in content
-    assert "CRYPTOGRAPHIC INTEGRITY SEAL" in content
+    assert "Detail Vulnerability" in content
+    assert "Confidential" in content
 
 
 def test_report_renderer_pdf(tmp_path, sample_report_context):
@@ -181,15 +180,10 @@ def test_report_renderer_pdf_escapes_xml_special_chars(tmp_path, sample_report_c
 
     renderer = ReportRenderer(output_dir=str(tmp_path))
     pdf_path, pdf_hash = renderer.render_pdf(sample_report_context)
-    html_path, html_hash = renderer.render_html(sample_report_context)
 
     assert os.path.exists(pdf_path) and len(pdf_hash) == 64
-    assert os.path.exists(html_path) and len(html_hash) == 64
     with open(pdf_path, "rb") as f:
         assert f.read(5) == b"%PDF-"
-    with open(html_path, "r", encoding="utf-8") as f:
-        html_text = f.read()
-    assert "&lt;script&gt;alert(&#39;pentesa_xss_8421&#39;)&lt;/script&gt;" in html_text or "&lt;script&gt;" in html_text
 
 
 @pytest.mark.asyncio

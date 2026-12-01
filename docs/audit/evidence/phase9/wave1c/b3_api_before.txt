@@ -1,0 +1,85 @@
+﻿=== WAVE 1C B3 FAILING-BEFORE ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\User2\Documents\work\pentesa\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User2\Documents\work\pentesa
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.4.1.post1, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_format_returns_clear_422 FAILED [ 33%]
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_pdf_generate_accepts_all_wave1c_parameters FAILED [ 66%]
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_renderer_and_template_removed FAILED [100%]
+
+================================== FAILURES ===================================
+____________________ test_b3_html_format_returns_clear_422 ____________________
+
+client = <httpx.AsyncClient object at 0x000001C28F5CF950>
+admin_token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxZjIxYzM5OC1jOTE0LTQ1MTEtYjcwOC0wNzUwOGZlYjZiYWEiLCJpYXQiOjE3OTYxMDA4...2VzcyIsInJvbGUiOiJBRE1JTiIsImVtYWlsIjoiYWRtaW5fYTg0ODI3QGV4YW1wbGUuY29tIn0.YGKNlj2yue73EC5Nb5bxnJNEexb7OIdP1zpywl0YckQ'
+test_project = <database.models.project.Project object at 0x000001C28F7D6660>
+
+    @pytest.mark.asyncio
+    async def test_b3_html_format_returns_clear_422(client: AsyncClient, admin_token: str, test_project):
+        """POST /reports/generate with format='html' or 'HTML' returns clear HTTP 422."""
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        for fmt in ("html", "HTML"):
+            resp = await client.post(
+                f"/api/v1/projects/{test_project.id}/reports/generate",
+                json={"format": fmt, "title": "Legacy HTML Request"},
+                headers=headers,
+            )
+>           assert resp.status_code == 422, f"Expected 422 for format={fmt}, got {resp.status_code}"
+E           AssertionError: Expected 422 for format=HTML, got 201
+E           assert 201 == 422
+E            +  where 201 = <Response [201 Created]>.status_code
+
+tests\unit\test_wave1c_api_pdf_only.py:20: AssertionError
+_____________ test_b3_pdf_generate_accepts_all_wave1c_parameters ______________
+
+client = <httpx.AsyncClient object at 0x000001C28F585CA0>
+admin_token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJjMGI2ODFhNC0zYTQ2LTQwNmYtOWY4Ny1lMjQ5NTViNzA5MzkiLCJpYXQiOjE3OTYxMDA4...2VzcyIsInJvbGUiOiJBRE1JTiIsImVtYWlsIjoiYWRtaW5fZDAzMTRiQGV4YW1wbGUuY29tIn0.motbOkrOIPiT_7RpK4cyNUCMQK-0c20adDUrTjcyT3o'
+test_project = <database.models.project.Project object at 0x000001C28F7D6720>
+
+    @pytest.mark.asyncio
+    async def test_b3_pdf_generate_accepts_all_wave1c_parameters(client: AsyncClient, admin_token: str, test_project):
+        """POST /reports/generate accepts 'pdf' and all optional Wave 1c human metadata parameters."""
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        payload = {
+            "format": "pdf",
+            "title": "Report Pentest",
+            "pentester": "Alex Rivera",
+            "reviewer_1": "Jordan Lee",
+            "reviewer_2": "Morgan Chen",
+            "pic_pm": "Sam Patel",
+            "company": "Acme Corp",
+            "application_purpose": "Internal security verification portal.",
+            "application_description_override": "Custom description override for report.",
+            "retest_date": "2026-12-05",
+        }
+        resp = await client.post(
+            f"/api/v1/projects/{test_project.id}/reports/generate",
+            json=payload,
+            headers=headers,
+        )
+>       assert resp.status_code == 201, f"Expected 201, got {resp.status_code}: {resp.text}"
+E       AssertionError: Expected 201, got 422: {"detail":[{"type":"literal_error","loc":["body","format"],"msg":"Input should be 'PDF' or 'HTML'","input":"pdf","ctx":{"expected":"'PDF' or 'HTML'"}}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests\unit\test_wave1c_api_pdf_only.py:46: AssertionError
+_________________ test_b3_html_renderer_and_template_removed __________________
+
+    def test_b3_html_renderer_and_template_removed():
+        """HTML renderer method and ptes_standard.html are deleted (archived via pre-html-removal tag)."""
+>       assert not hasattr(ReportRenderer, "render_html"), "render_html must be removed in Wave 1c B3"
+E       AssertionError: render_html must be removed in Wave 1c B3
+E       assert not True
+E        +  where True = hasattr(ReportRenderer, 'render_html')
+
+tests\unit\test_wave1c_api_pdf_only.py:54: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_format_returns_clear_422
+FAILED tests/unit/test_wave1c_api_pdf_only.py::test_b3_pdf_generate_accepts_all_wave1c_parameters
+FAILED tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_renderer_and_template_removed
+============================== 3 failed in 2.27s ==============================

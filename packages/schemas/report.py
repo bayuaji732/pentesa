@@ -3,18 +3,18 @@
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ReportGenerateRequest(BaseModel):
-    """Payload to trigger report compilation and export."""
-    format: Literal["PDF", "HTML"] = Field(
-        default="PDF",
-        description="Target export format: PDF or HTML"
+    """Payload to trigger corporate PDF report compilation and export (PDF-only per ADR-008)."""
+    format: str = Field(
+        default="pdf",
+        description="Target export format: 'pdf' only (HTML removed per ADR-008; 'html' returns HTTP 422)"
     )
     template_name: str = Field(
         default="ptes_standard",
-        description="Template style: ptes_standard, executive_summary, developer_remediation, wstg_compliance"
+        description="Template identifier (corporate ReportLab PDF template)"
     )
     title: Optional[str] = Field(
         default=None,
@@ -38,8 +38,50 @@ class ReportGenerateRequest(BaseModel):
     )
     client_logo_url: Optional[str] = Field(
         default=None,
-        description="Optional URL or path to client logo for the cover page"
+        description="Optional local path to client logo for the cover page"
     )
+    pentester: Optional[str] = Field(
+        default=None,
+        description="Lead pentester name for cover and sign-off table"
+    )
+    reviewer_1: Optional[str] = Field(
+        default=None,
+        description="Reviewer 1 individual name for sign-off table"
+    )
+    reviewer_2: Optional[str] = Field(
+        default=None,
+        description="Reviewer 2 individual name for sign-off table"
+    )
+    pic_pm: Optional[str] = Field(
+        default=None,
+        description="PIC/PM individual name for sign-off table"
+    )
+    company: Optional[str] = Field(
+        default=None,
+        description="Organization/company name for sign-off table"
+    )
+    application_purpose: Optional[str] = Field(
+        default=None,
+        description="Application purpose text (renders 'Not provided' when omitted)"
+    )
+    application_description_override: Optional[str] = Field(
+        default=None,
+        description="Optional override for Application Description (otherwise Project.description or 'Not provided')"
+    )
+    retest_date: Optional[str] = Field(
+        default=None,
+        description="Retest completion date (renders '-' when omitted)"
+    )
+
+    @field_validator("format")
+    @classmethod
+    def validate_pdf_only(cls, v: str) -> str:
+        norm = (v or "").strip().lower()
+        if norm == "html":
+            raise ValueError("HTML report format has been removed per ADR-008; only 'pdf' is supported.")
+        if norm != "pdf":
+            raise ValueError(f"Unsupported report format '{v}'; only 'pdf' is supported.")
+        return "PDF"
 
 
 class ReportResponse(BaseModel):

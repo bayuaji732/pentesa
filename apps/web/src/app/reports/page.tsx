@@ -36,8 +36,8 @@ function ReportsContent() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
 
-  // Form state
-  const [reportFormat, setReportFormat] = useState<"PDF" | "HTML">("PDF");
+  // Form state (PDF-only per ADR-008)
+  const [reportFormat] = useState<"PDF">("PDF");
   const [reportTitle, setReportTitle] = useState("");
   const [includeEvidence, setIncludeEvidence] = useState(true);
 
@@ -166,29 +166,8 @@ function ReportsContent() {
             <form onSubmit={handleGenerate} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Report Format</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setReportFormat("PDF")}
-                    className={`py-2 px-3 rounded-md border text-xs font-mono font-semibold transition-all cursor-pointer ${
-                      reportFormat === "PDF"
-                        ? "bg-blue-50 border-blue-600 text-blue-900 ring-1 ring-blue-600/30"
-                        : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    PDF (Print-Ready)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReportFormat("HTML")}
-                    className={`py-2 px-3 rounded-md border text-xs font-mono font-semibold transition-all cursor-pointer ${
-                      reportFormat === "HTML"
-                        ? "bg-blue-50 border-blue-600 text-blue-900 ring-1 ring-blue-600/30"
-                        : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    HTML (Interactive)
-                  </button>
+                <div className="py-2 px-3 rounded-md border text-xs font-mono font-semibold bg-blue-50 border-blue-600 text-blue-900">
+                  PDF (Corporate ReportLab Template)
                 </div>
               </div>
 

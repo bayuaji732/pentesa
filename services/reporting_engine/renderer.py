@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
-import jinja2
 from reportlab import rl_config
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -117,36 +116,6 @@ class ReportRenderer:
         self.templates_dir = templates_dir or os.path.join(current_dir, "templates")
         self.output_dir = output_dir or os.path.join(os.getcwd(), "data", "reports")
         os.makedirs(self.output_dir, exist_ok=True)
-
-        if os.path.isdir(self.templates_dir):
-            self.jinja_env = jinja2.Environment(
-                loader=jinja2.FileSystemLoader(self.templates_dir),
-                autoescape=jinja2.select_autoescape(["html", "xml"]),
-                trim_blocks=True,
-                lstrip_blocks=True,
-            )
-        else:
-            self.jinja_env = None
-
-    def render_html(self, context: ReportContext, template_name: str = "ptes_standard.html") -> Tuple[str, str]:
-        """Legacy HTML renderer (scheduled for archival and removal in Wave 1c B3)."""
-        if self.jinja_env is None:
-            raise RuntimeError("HTML templates directory not available.")
-        if not template_name.endswith(".html"):
-            template_name += ".html"
-
-        template = self.jinja_env.get_template(template_name)
-        html_content = template.render(ctx=context)
-
-        report_id = str(uuid.uuid4())
-        file_name = f"report_{context.project_id}_{report_id[:8]}.html"
-        file_path = os.path.join(self.output_dir, file_name)
-
-        with open(file_path, "w", encoding="utf-8") as f:
-            f.write(html_content)
-
-        file_hash = hashlib.sha256(html_content.encode("utf-8")).hexdigest()
-        return file_path, file_hash
 
     def render_pdf(self, context: ReportContext) -> Tuple[str, str]:
         """Compile corporate A4 PDF deliverable per benchmark/p7b/template_spec.yaml."""

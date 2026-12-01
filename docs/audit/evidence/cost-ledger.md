@@ -23,7 +23,8 @@
 | **Phase 9 Wave 1b-ii** | CVSS v4.0, Dedup, Assignment, Repro Redirects | Mock LLM (No LLM calls) | $0.00 / 0 | 0 | $0.0000 | 0.00% | COMPLETED |
 | **Phase 9 Gate 5 (G1/G2)** | Seeded Acceptance + Oracle Replay (`g1_acceptance_raw.json`) | Live Gateway | $1.00 / 30,000 | 4,662 | $0.0159 | 1.59% | COMPLETED |
 | **Phase 9 Gate 6 (H1)** | Real E2E Seeded `pentesa-bench` Baseline (`h1_e2e_baseline.md` + 1 aborted config run) | Live Gateway | $1.00 / 30,000 | 17,261 | $0.1355 | 13.55% | COMPLETED |
-| **TOTAL** | **Entire Campaign (Phases 2–9 Gate 6)** | **Mixed** | **$32.00 / 910,000** | **295,172** | **$2.2499** | **7.03%** | **WITHIN CAP** |
+| **Phase 9 Wave 2a (W5)** | Post-Wave-2a H1 Seeded E2E Regression Check (`w5_h1_after.md`) | Live Gateway | $1.00 / 30,000 | 9,936 | $0.0754 | 7.54% | COMPLETED |
+| **TOTAL** | **Entire Campaign (Phases 2–9 Wave 2a)** | **Mixed** | **$33.00 / 940,000** | **305,108** | **$2.3253** | **7.05%** | **WITHIN CAP** |
 
 ---
 

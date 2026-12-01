@@ -1,0 +1,104 @@
+{
+  "start_utc": "2026-12-01T06:53:05.280733+00:00",
+  "end_utc": "2026-12-01T06:54:55.704104+00:00",
+  "runtime_seconds": 110.42,
+  "final_status": "COMPLETED",
+  "aborted_budget": false,
+  "project_id": "ff1a7f70-93df-4597-8b3c-59858bc79355",
+  "cleanup_http_status": 409,
+  "endpoints_seeded": 30,
+  "endpoints_discovered": 30,
+  "candidates_count": 4,
+  "false_positives_count": 2,
+  "confirmed_count": 2,
+  "total_prompt_tokens": 3195,
+  "total_completion_tokens": 6741,
+  "total_tokens": 9936,
+  "total_cost_usd": 0.0754,
+  "canary_hits_count": 0,
+  "agent_executions": [
+    {
+      "agent_id": "AGT-01",
+      "agent_name": "Project Planning Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 140,
+      "completion_tokens": 1774,
+      "total_tokens": 1914,
+      "cost_usd": 0.01809
+    },
+    {
+      "agent_id": "AGT-03",
+      "agent_name": "Reconnaissance & Surface Mapping Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 134,
+      "completion_tokens": 252,
+      "total_tokens": 386,
+      "cost_usd": 0.002855
+    },
+    {
+      "agent_id": "AGT-05",
+      "agent_name": "WSTG Assessment Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 109,
+      "completion_tokens": 2214,
+      "total_tokens": 2323,
+      "cost_usd": 0.022413
+    },
+    {
+      "agent_id": "AGT-09",
+      "agent_name": "Vulnerability Detection Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 93,
+      "completion_tokens": 886,
+      "total_tokens": 979,
+      "cost_usd": 0.009093
+    },
+    {
+      "agent_id": "AGT-07",
+      "agent_name": "Authorization Testing Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 98,
+      "completion_tokens": 179,
+      "total_tokens": 277,
+      "cost_usd": 0.002035
+    },
+    {
+      "agent_id": "AGT-11",
+      "agent_name": "Vulnerability Validation & Quality Control Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 2359,
+      "completion_tokens": 136,
+      "total_tokens": 2495,
+      "cost_usd": 0.007259
+    },
+    {
+      "agent_id": "AGT-15",
+      "agent_name": "PTES Reporting Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 262,
+      "completion_tokens": 1300,
+      "total_tokens": 1562,
+      "cost_usd": 0.013655
+    }
+  ],
+  "candidates": [],
+  "confirmed_findings": [
+    {
+      "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)",
+      "cwe_id": "CWE-79",
+      "severity": "Medium",
+      "endpoint": "/xss/reflect",
+      "status": "Confirmed",
+      "parameter": "name"
+    },
+    {
+      "title": "SQL Injection in 'q' Parameter (/sqli/search)",
+      "cwe_id": "CWE-89",
+      "severity": "Critical",
+      "endpoint": "/sqli/search",
+      "status": "Confirmed",
+      "parameter": "q"
+    }
+  ],
+  "false_positives": []
+}

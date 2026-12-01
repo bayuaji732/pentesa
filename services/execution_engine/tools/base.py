@@ -5,9 +5,11 @@ import asyncio
 import logging
 import os
 import shutil
+import signal
+import subprocess
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -176,15 +178,21 @@ class BaseToolWrapper(abc.ABC):
                 raise ToolNotAvailableError(self.tool_name)
 
         clean_env = self.build_sanitized_env()
+        proc: Optional[asyncio.subprocess.Process] = None
+
+        spawn_kwargs: Dict[str, Any] = {
+            "stdout": asyncio.subprocess.PIPE,
+            "stderr": asyncio.subprocess.PIPE,
+            "env": clean_env,
+        }
+        if os.name == "posix":
+            spawn_kwargs["start_new_session"] = True
+        elif hasattr(subprocess, "CREATE_NEW_PROCESS_GROUP"):
+            spawn_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
 
         try:
-            # 3. Spawn subprocess using asyncio.create_subprocess_exec (NO shell=True)
-            proc = await asyncio.create_subprocess_exec(
-                *argv,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                env=clean_env
-            )
+            # 3. Spawn subprocess in its own process group/session (NO shell=True)
+            proc = await asyncio.create_subprocess_exec(*argv, **spawn_kwargs)
 
             stdout_bytes, stderr_bytes = await asyncio.wait_for(
                 proc.communicate(),
@@ -213,17 +221,17 @@ class BaseToolWrapper(abc.ABC):
                 findings=findings
             )
 
+        except asyncio.CancelledError:
+            if proc is not None:
+                await self._terminate_process_group(proc, grace_seconds=0.5)
+            raise
+
         except asyncio.TimeoutError:
             duration_ms = int((time.time() - start_time) * 1000)
             stdout_str = ""
             stderr_str = ""
-            try:
-                proc.kill()
-                stdout_bytes, stderr_bytes = await proc.communicate()
-                stdout_str = stdout_bytes.decode("utf-8", errors="replace")
-                stderr_str = stderr_bytes.decode("utf-8", errors="replace")
-            except Exception:
-                pass
+            if proc is not None:
+                stdout_str, stderr_str = await self._terminate_process_group(proc, grace_seconds=0.5)
 
             findings = []
             if stdout_str:
@@ -251,6 +259,8 @@ class BaseToolWrapper(abc.ABC):
             )
 
         except Exception as e:
+            if proc is not None and proc.returncode is None:
+                await self._terminate_process_group(proc, grace_seconds=0.5)
             duration_ms = int((time.time() - start_time) * 1000)
             return ToolExecutionResult(
                 tool_name=self.tool_name,
@@ -261,6 +271,80 @@ class BaseToolWrapper(abc.ABC):
                 duration_ms=duration_ms,
                 error_message=str(e)
             )
+        finally:
+            self._cleanup_temp_paths(opts)
+
+    async def _terminate_process_group(
+        self,
+        proc: asyncio.subprocess.Process,
+        grace_seconds: float = 0.5,
+    ) -> Tuple[str, str]:
+        """SIGTERM process group, wait short grace, SIGKILL if needed, await & reap to prevent orphans/zombies."""
+        if proc.returncode is None:
+            # Step 1: Graceful SIGTERM to process group (POSIX) or process (Windows)
+            try:
+                if os.name == "posix" and proc.pid:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                else:
+                    proc.terminate()
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
+
+            # Step 2: Short grace period
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=grace_seconds)
+            except (asyncio.TimeoutError, TimeoutError):
+                # Step 3: Hard SIGKILL to entire process group
+                try:
+                    if os.name == "posix" and proc.pid:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    else:
+                        proc.kill()
+                except (ProcessLookupError, PermissionError, OSError):
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+
+        # Step 4: Always await and reap process + drain pipes cleanly
+        stdout_str = ""
+        stderr_str = ""
+        try:
+            stdout_bytes, stderr_bytes = await asyncio.wait_for(proc.communicate(), timeout=2.0)
+            stdout_str = (stdout_bytes or b"").decode("utf-8", errors="replace")
+            stderr_str = (stderr_bytes or b"").decode("utf-8", errors="replace")
+        except Exception:
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=2.0)
+            except Exception:
+                pass
+
+        # Step 5: On POSIX (e.g. when worker is container PID 1), reap any reparented grandchildren
+        if os.name == "posix":
+            try:
+                while True:
+                    reaped_pid, _ = os.waitpid(-1, os.WNOHANG)
+                    if reaped_pid == 0:
+                        break
+            except ChildProcessError:
+                pass
+        return stdout_str, stderr_str
+
+    def _cleanup_temp_paths(self, opts: Dict[str, Any]) -> None:
+        """Remove any temporary files or extracted wordlists registered for this execution."""
+        paths = list(opts.get("_temp_paths") or [])
+        for p in getattr(self, "_temp_paths", []):
+            paths.append(p)
+        for path in paths:
+            if not path:
+                continue
+            try:
+                if os.path.isdir(path):
+                    shutil.rmtree(path, ignore_errors=True)
+                elif os.path.exists(path):
+                    os.unlink(path)
+            except OSError:
+                pass
 
     async def simulate_execution(
         self,

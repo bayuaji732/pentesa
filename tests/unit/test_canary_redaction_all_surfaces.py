@@ -95,7 +95,7 @@ async def test_auth_profile_and_canary_scrubbed_across_all_surfaces(db_session: 
     assert planted_canary not in evidence.raw_response, "Canary secret leaked in evidence.raw_response"
 
     # Invariant: Neither must exist in generated ReportContext
-    options = ReportGenerateRequest(format="HTML", title="Redaction Audit")
+    options = ReportGenerateRequest(format="PDF", title="Redaction Audit")
     ctx = await build_report_context(session=db_session, project_id=project.id, options=options, user=admin_user)
     finding_item = ctx.findings[0]
     assert custom_secret_token not in finding_item.description, "AuthProfile secret leaked in ReportContext finding description"

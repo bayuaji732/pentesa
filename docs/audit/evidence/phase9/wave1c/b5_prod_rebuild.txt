@@ -1,0 +1,435 @@
+﻿docker :  Image pentesa-prod-api Building 
+At line:1 char:122
++ ... } catch {}; docker compose --env-file .env.production up -d --build 2 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Image pentesa-prod-api Building :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Image pentesa-prod-worker Building 
+ Image pentesa-prod-web Building 
+ Image pentesa-prod-migration Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.16kB done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile.web
+#2 transferring dockerfile: 1.23kB 0.0s done
+#2 DONE 0.0s
+
+#3 [api internal] load build definition from Dockerfile.api
+#3 transferring dockerfile: 3.91kB 0.0s done
+#3 DONE 0.0s
+
+#4 [worker internal] load build definition from Dockerfile.worker
+#4 transferring dockerfile: 3.95kB 0.0s done
+#4 DONE 0.1s
+
+#5 [api internal] load metadata for docker.io/library/python:3.12-slim-bookworm
+#5 DONE 0.1s
+
+#6 [worker internal] load metadata for ghcr.io/astral-sh/uv:latest
+#6 ...
+
+#7 [web internal] load metadata for docker.io/library/node:20-alpine
+#7 DONE 1.8s
+
+#8 [web internal] load .dockerignore
+#8 transferring context: 190B 0.0s done
+#8 DONE 0.0s
+
+#9 [web deps 1/4] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#9 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#9 DONE 0.0s
+
+#10 [web internal] load build context
+#10 transferring context: 20.78kB 0.0s done
+#10 DONE 0.0s
+
+#6 [worker internal] load metadata for ghcr.io/astral-sh/uv:latest
+#6 ...
+
+#11 [web deps 2/4] WORKDIR /app
+#11 CACHED
+
+#12 [web deps 3/4] COPY apps/web/package.json apps/web/package-lock.json ./
+#12 DONE 0.0s
+
+#13 [web deps 4/4] RUN npm ci
+#13 ...
+
+#8 [api internal] load .dockerignore
+#8 transferring context: 190B 0.0s done
+#8 DONE 0.0s
+
+#6 [api internal] load metadata for ghcr.io/astral-sh/uv:latest
+#6 DONE 2.3s
+
+#14 [api stage-0  1/18] FROM docker.io/library/python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
+#14 resolve docker.io/library/python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df 0.0s done
+#14 DONE 0.0s
+
+#15 [api] FROM ghcr.io/astral-sh/uv:latest@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f
+#15 resolve ghcr.io/astral-sh/uv:latest@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f 0.0s done
+#15 DONE 0.0s
+
+#16 [api internal] load build context
+#16 transferring context: 2.09MB 0.3s done
+#16 transferring context: 2.09MB 0.3s done
+#16 DONE 0.4s
+
+#17 [migration stage-0  4/18] COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+#17 CACHED
+
+#18 [migration stage-0  2/18] WORKDIR /app
+#18 CACHED
+
+#19 [migration stage-0  5/18] COPY requirements.txt .
+#19 CACHED
+
+#20 [migration stage-0  6/18] RUN uv pip install --system -r requirements.txt
+#20 CACHED
+
+#21 [migration stage-0  3/18] RUN apt-get update && apt-get install -y --no-install-recommends     build-essential     curl     ca-certificates     libpq-dev     git     unzip     tar     && rm -rf /var/lib/apt/lists/*     && curl -fsSL -o /tmp/ffuf.tar.gz "https://github.com/ffuf/ffuf/releases/download/v2.1.0/ffuf_2.1.0_linux_amd64.tar.gz"     && echo "fc2c82736c14dcbea4daf3d3cf3878c1c4773008ba45c2bc0fceba7d17b40bb5  /tmp/ffuf.tar.gz" | sha256sum -c -     && tar -xzf /tmp/ffuf.tar.gz -C /usr/local/bin ffuf     && chmod 755 /usr/local/bin/ffuf     && rm -f /tmp/ffuf.tar.gz     && curl -fsSL -o /tmp/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.3.7/nuclei_3.3.7_linux_amd64.zip"     && echo "725ef892fcffd1b03ad4f0874942fc4b623c0419b6b6c6c91fe4a5a65671f77c  /tmp/nuclei.zip" | sha256sum -c -     && unzip /tmp/nuclei.zip nuclei -d /usr/local/bin     && chmod 755 /usr/local/bin/nuclei     && rm -f /tmp/nuclei.zip
+#21 CACHED
+
+#22 [migration stage-0  7/18] COPY alembic.ini pyproject.toml ./
+#22 CACHED
+
+#23 [migration stage-0  8/18] COPY packages/ ./packages/
+#23 DONE 0.1s
+
+#24 [worker internal] load build context
+#24 transferring context: 3.93MB 0.5s done
+#24 DONE 0.5s
+
+#23 [api stage-0  8/18] COPY packages/ ./packages/
+#23 DONE 0.1s
+
+#18 [worker stage-0  2/18] WORKDIR /app
+#18 CACHED
+
+#25 [worker stage-0  3/18] RUN apt-get update && apt-get install -y --no-install-recommends     build-essential     curl     ca-certificates     libpq-dev     git     dnsutils     iputils-ping     unzip     tar     && rm -rf /var/lib/apt/lists/*     && curl -fsSL -o /tmp/ffuf.tar.gz "https://github.com/ffuf/ffuf/releases/download/v2.1.0/ffuf_2.1.0_linux_amd64.tar.gz"     && echo "fc2c82736c14dcbea4daf3d3cf3878c1c4773008ba45c2bc0fceba7d17b40bb5  /tmp/ffuf.tar.gz" | sha256sum -c -     && tar -xzf /tmp/ffuf.tar.gz -C /usr/local/bin ffuf     && chmod 755 /usr/local/bin/ffuf     && rm -f /tmp/ffuf.tar.gz     && curl -fsSL -o /tmp/nuclei.zip "https://github.com/projectdiscovery/nuclei/releases/download/v3.3.7/nuclei_3.3.7_linux_amd64.zip"     && echo "725ef892fcffd1b03ad4f0874942fc4b623c0419b6b6c6c91fe4a5a65671f77c  /tmp/nuclei.zip" | sha256sum -c -     && unzip /tmp/nuclei.zip nuclei -d /usr/local/bin     && chmod 755 /usr/local/bin/nuclei     && rm -f /tmp/nuclei.zip
+#25 CACHED
+
+#26 [worker stage-0  5/18] COPY requirements.txt .
+#26 CACHED
+
+#27 [worker stage-0  6/18] RUN uv pip install --system -r requirements.txt
+#27 CACHED
+
+#28 [worker stage-0  4/18] COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+#28 CACHED
+
+#29 [worker stage-0  7/18] COPY alembic.ini pyproject.toml ./
+#29 CACHED
+
+#30 [api stage-0  9/18] COPY database/ ./database/
+#30 DONE 0.1s
+
+#31 [worker stage-0  8/18] COPY packages/ ./packages/
+#31 DONE 0.1s
+
+#32 [migration stage-0 10/18] COPY services/ ./services/
+#32 DONE 0.1s
+
+#33 [worker stage-0  9/18] COPY database/ ./database/
+#33 DONE 0.1s
+
+#34 [worker stage-0 10/18] COPY services/ ./services/
+#34 DONE 0.1s
+
+#35 [migration stage-0 11/18] COPY agents/ ./agents/
+#35 DONE 0.1s
+
+#36 [worker stage-0 11/18] COPY agents/ ./agents/
+#36 DONE 0.1s
+
+#37 [migration stage-0 12/18] COPY integrations/ ./integrations/
+#37 DONE 0.1s
+
+#38 [worker stage-0 12/18] COPY integrations/ ./integrations/
+#38 DONE 0.1s
+
+#39 [migration stage-0 13/18] COPY apps/api/ ./apps/api/
+#39 DONE 0.1s
+
+#40 [worker stage-0 13/18] COPY apps/ ./apps/
+#40 DONE 0.1s
+
+#41 [migration stage-0 14/18] COPY scripts/ ./scripts/
+#41 DONE 0.1s
+
+#42 [worker stage-0 14/18] COPY scripts/ ./scripts/
+#42 DONE 0.1s
+
+#41 [api stage-0 14/18] COPY scripts/ ./scripts/
+#41 DONE 0.1s
+
+#43 [api stage-0 15/18] COPY fonts/ ./fonts/
+#43 DONE 0.1s
+
+#44 [worker stage-0 15/18] COPY fonts/ ./fonts/
+#44 DONE 0.1s
+
+#45 [migration stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#45 ...
+
+#46 [worker stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#46 ...
+
+#13 [web deps 4/4] RUN npm ci
+#13 15.53 npm warn deprecated next@14.2.18: This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/security-update-2025-12-11 for more details.
+#13 19.77 
+#13 19.77 added 107 packages, and audited 108 packages in 19s
+#13 19.77 
+#13 19.77 25 packages are looking for funding
+#13 19.77   run `npm fund` for details
+#13 19.91 
+#13 19.91 2 vulnerabilities (1 high, 1 critical)
+#13 19.91 
+#13 19.91 To address all issues (including breaking changes), run:
+#13 19.91   npm audit fix --force
+#13 19.91 
+#13 19.91 Run `npm audit` for details.
+#13 19.91 npm notice
+#13 19.91 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#13 19.91 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#13 19.91 npm notice To update run: npm install -g npm@12.2.3
+#13 19.91 npm notice
+#13 DONE 20.2s
+
+#46 [worker stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#46 ...
+
+#47 [web builder 3/5] COPY --from=deps /app/node_modules ./node_modules
+#47 DONE 1.3s
+
+#45 [migration stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#45 ...
+
+#48 [web builder 4/5] COPY apps/web/ .
+#48 DONE 0.2s
+
+#49 [web builder 5/5] RUN npm run build
+#49 0.883 
+#49 0.883 > pentesa-web@1.0.0 build
+#49 0.883 > next build
+#49 0.883 
+#49 1.900   ▲ Next.js 14.2.18
+#49 1.901 
+#49 1.917    Creating an optimized production build ...
+#49 ...
+
+#45 [migration stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#45 21.39 [OK] SHA-256 verified for nuclei-templates v10.5.2: 24551e1ef6a5f99f6a0a3cb98abc4325a1e554367d2a8ce09caaf82d860cd50b
+#45 22.38 [SUCCESS] Extracted 4409 non-intrusive Nuclei templates into /opt/nuclei-templates
+#45 23.00 /opt/wordlists/common.txt: OK
+#45 DONE 23.1s
+
+#45 [api stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#45 DONE 23.1s
+
+#50 [api stage-0 17/18] RUN python scripts/check_security_tools.py
+#50 0.455 [*] Verifying installed security tools and baked assets...
+#50 0.686 [OK] nuclei verified at /usr/local/bin/nuclei: [[34mINF[0m] Nuclei Engine Version: v3.3.7
+#50 0.711 [OK] ffuf verified at /usr/local/bin/ffuf: ffuf version: 2.1.0
+#50 0.720 [OK] Nuclei templates verified at /opt/nuclei-templates (4411 templates found)
+#50 0.721 [OK] ffuf wordlist verified at /opt/wordlists/common.txt (4752 words)
+#50 0.721 [SUCCESS] All required security tools and assets verified and operational.
+#50 DONE 0.8s
+
+#46 [worker stage-0 16/18] RUN curl -fsSL -o /tmp/nuclei-templates.zip "https://github.com/projectdiscovery/nuclei-templates/archive/refs/tags/v10.5.2.zip" &&     python scripts/extract_pinned_templates.py /tmp/nuclei-templates.zip /opt/nuclei-templates &&     rm -f /tmp/nuclei-templates.zip &&     cp integrations/nuclei/templates/*.yaml /opt/nuclei-templates/ &&     mkdir -p /opt/wordlists &&     curl -fsSL -o /opt/wordlists/common.txt "https://raw.githubusercontent.com/danielmiessler/SecLists/0c618cfc28d1e68811b95c61cc9ab05bc10b0a02/Discovery/Web-Content/common.txt" &&     echo "47fb86ca6fb3f97e5491161581900d6d99851fb16764eacddf16aa85617c956a  /opt/wordlists/common.txt" | sha256sum -c - &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_quick.txt &&     cp integrations/ffuf/wordlists/common_paths.txt /opt/wordlists/common_paths.txt &&     chmod -R 755 /opt/nuclei-templates /opt/wordlists
+#46 23.91 [OK] SHA-256 verified for nuclei-templates v10.5.2: 24551e1ef6a5f99f6a0a3cb98abc4325a1e554367d2a8ce09caaf82d860cd50b
+#46 25.06 [SUCCESS] Extracted 4409 non-intrusive Nuclei templates into /opt/nuclei-templates
+#46 25.27 /opt/wordlists/common.txt: OK
+#46 DONE 25.4s
+
+#51 [api stage-0 18/18] RUN mkdir -p /app/data/reports /app/data/evidence &&     useradd -m -u 10001 pentesa &&     mkdir -p /home/pentesa/.config/nuclei &&     echo "# nuclei-ignore" > /home/pentesa/.config/nuclei/.nuclei-ignore &&     chown -R pentesa:pentesa /app /home/pentesa
+#51 DONE 1.5s
+
+#52 [api] exporting to image
+#52 exporting layers
+#52 ...
+
+#53 [worker stage-0 17/18] RUN python scripts/check_security_tools.py
+#53 0.828 [*] Verifying installed security tools and baked assets...
+#53 1.121 [OK] nuclei verified at /usr/local/bin/nuclei: [[34mINF[0m] Nuclei Engine Version: v3.3.7
+#53 1.151 [OK] ffuf verified at /usr/local/bin/ffuf: ffuf version: 2.1.0
+#53 1.167 [OK] Nuclei templates verified at /opt/nuclei-templates (4411 templates found)
+#53 1.169 [OK] ffuf wordlist verified at /opt/wordlists/common.txt (4752 words)
+#53 1.169 [SUCCESS] All required security tools and assets verified and operational.
+#53 DONE 1.2s
+
+#52 [api] exporting to image
+#52 exporting layers 1.2s done
+#52 exporting manifest sha256:abd11596adb735cd1a3ecd871a80085dd241bfeadb3a42266ad1e29a12ba8bc5 0.0s done
+#52 exporting config sha256:76bdb2a506541b5418d2bcdfd32aad15ff6e42a417258208c8fa713dce4744ae 0.0s done
+#52 exporting attestation manifest sha256:4673da46061223da6e895d63177441172660bb1cc3ed4332e990becb469d4ff6 0.1s done
+#52 exporting manifest list sha256:16589266841edfbb7d301cc20522b12c8ee4fa6007423e1707016ecf0c950838
+#52 exporting manifest list sha256:16589266841edfbb7d301cc20522b12c8ee4fa6007423e1707016ecf0c950838 0.0s done
+#52 naming to docker.io/library/pentesa-prod-api:latest 0.0s done
+#52 unpacking to docker.io/library/pentesa-prod-api:latest
+#52 unpacking to docker.io/library/pentesa-prod-api:latest 2.0s done
+#52 DONE 3.6s
+
+#54 [migration] exporting to image
+#54 exporting layers 1.2s done
+#54 exporting manifest sha256:83e6479dd65030b1afde3e23cd601fb7c6fb239a66267d936ee8093b4768df50 0.0s done
+#54 exporting config sha256:a22fe306df0b25923f0b9b8b91a8344032ab6ed2a617cdaba16a79db79d129fa 0.1s done
+#54 exporting attestation manifest sha256:8a0f25e16a86683dcf46155c5805d3cb3d5fbee357f272e67986d6486a3a0dc1 0.1s done
+#54 exporting manifest list sha256:9724143ec77cf4a4cad48a04ad1ba0bdfd5a100d4b9b1821560f9f5a1d52df7b 0.0s done
+#54 naming to docker.io/library/pentesa-prod-migration:latest done
+#54 unpacking to docker.io/library/pentesa-prod-migration:latest 2.0s done
+#54 DONE 3.6s
+
+#55 [worker stage-0 18/18] RUN mkdir -p /app/data/reports /app/data/evidence &&     useradd -m -u 10001 pentesa &&     mkdir -p /home/pentesa/.config/nuclei &&     echo "# nuclei-ignore" > /home/pentesa/.config/nuclei/.nuclei-ignore &&     chown -R pentesa:pentesa /app /home/pentesa
+#55 DONE 2.4s
+
+#56 [worker] exporting to image
+#56 ...
+
+#57 [api] resolving provenance for metadata file
+#57 DONE 0.1s
+
+#58 [migration] resolving provenance for metadata file
+#58 DONE 0.1s
+
+#56 [worker] exporting to image
+#56 exporting layers 1.4s done
+#56 exporting manifest sha256:e5155575c4262f75ddf75b6e4d1c0ff0c0530540b2c4d50048429532a42e1721 0.0s done
+#56 exporting config sha256:1cf04c0f780b434b33eb84ef449dc6c8139f1273e60972c1ea1edecc03312597 0.0s done
+#56 exporting attestation manifest sha256:e2f78f53ab203a1bd287a2a11c6456f3285f53cc0588a5c742fa49d8892b52c5 0.0s done
+#56 exporting manifest list sha256:dcc82bfaa81b0fe1307a705f2849c3c550838e2f62441d69d3d68e484fc347fc
+#56 exporting manifest list sha256:dcc82bfaa81b0fe1307a705f2849c3c550838e2f62441d69d3d68e484fc347fc 0.0s done
+#56 naming to docker.io/library/pentesa-prod-worker:latest done
+#56 unpacking to docker.io/library/pentesa-prod-worker:latest
+#56 unpacking to docker.io/library/pentesa-prod-worker:latest 1.0s done
+#56 DONE 2.6s
+
+#49 [web builder 5/5] RUN npm run build
+#49 ...
+
+#59 [worker] resolving provenance for metadata file
+#59 DONE 0.0s
+
+#49 [web builder 5/5] RUN npm run build
+#49 19.17  ✓ Compiled successfully
+#49 19.17    Linting and checking validity of types ...
+#49 24.66    Collecting page data ...
+#49 26.62    Generating static pages (0/13) ...
+#49 27.09    Generating static pages (3/13) 
+#49 27.09    Generating static pages (6/13) 
+#49 27.09    Generating static pages (9/13) 
+#49 27.31  ✓ Generating static pages (13/13)
+#49 27.60    Finalizing page optimization ...
+#49 27.60    Collecting build traces ...
+#49 33.96 
+#49 33.98 Route (app)                              Size     First Load JS
+#49 33.98 ┌ ○ /                                    5.34 kB         104 kB
+#49 33.98 ├ ○ /_not-found                          873 B            88 kB
+#49 33.98 ├ ○ /agents                              12.1 kB         114 kB
+#49 33.98 ├ ○ /audit-logs                          8.1 kB         95.2 kB
+#49 33.98 ├ ○ /discovery                           4.95 kB         107 kB
+#49 33.98 ├ ○ /findings                            8.65 kB         111 kB
+#49 33.98 ├ ○ /login                               5.15 kB        92.3 kB
+#49 33.98 ├ ○ /projects                            5.35 kB         104 kB
+#49 33.98 ├ ○ /reports                             5.55 kB         108 kB
+#49 33.98 ├ ○ /scope                               7.04 kB         106 kB
+#49 33.98 └ ○ /wstg                                7.49 kB         106 kB
+#49 33.98 + First Load JS shared by all            87.1 kB
+#49 33.98   ├ chunks/117-4024ffff772fca9b.js       31.6 kB
+#49 33.98   ├ chunks/fd9d1056-d7725ed4f3a8aedd.js  53.6 kB
+#49 33.98   └ other shared chunks (total)          1.89 kB
+#49 33.98 
+#49 33.98 
+#49 33.98 ○  (Static)  prerendered as static content
+#49 33.98 
+#49 34.02 npm notice
+#49 34.02 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#49 34.02 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#49 34.02 npm notice To update run: npm install -g npm@12.2.3
+#49 34.02 npm notice
+#49 DONE 34.2s
+
+#60 [web runner 5/8] COPY --from=builder --chown=pentesa:pentesa /app/package-lock.json ./package-lock.json
+#60 CACHED
+
+#61 [web runner 6/8] COPY --from=builder --chown=pentesa:pentesa /app/next.config.mjs ./next.config.mjs
+#61 CACHED
+
+#62 [web runner 4/8] COPY --from=builder --chown=pentesa:pentesa /app/package.json ./package.json
+#62 CACHED
+
+#63 [web runner 3/8] RUN addgroup -g 10001 -S pentesa && adduser -S -u 10001 -G pentesa pentesa
+#63 CACHED
+
+#64 [web runner 7/8] COPY --from=builder --chown=pentesa:pentesa /app/node_modules ./node_modules
+#64 CACHED
+
+#65 [web runner 8/8] COPY --from=builder --chown=pentesa:pentesa /app/.next ./.next
+#65 DONE 0.1s
+
+#66 [web] exporting to image
+#66 exporting layers
+#66 exporting layers 0.8s done
+#66 exporting manifest sha256:04d99caa7606c8eec81fcd46051b249aeec83d2bf518880f59223acf669b5ad5 0.0s done
+#66 exporting config sha256:2f6d36c29397e81192417d81dba262251da445341abf4109b6ed5559e5f4bd3b 0.0s done
+#66 exporting attestation manifest sha256:f846c189ff897b75969c1031e6301be978b716e9fd7a4325f99402c9e9e89213 0.0s done
+#66 exporting manifest list sha256:384ea511ad5cd419c68d24df52facc8120a9b57ae15571bb84210e8665a8a996 0.0s done
+#66 naming to docker.io/library/pentesa-prod-web:latest
+#66 naming to docker.io/library/pentesa-prod-web:latest done
+#66 unpacking to docker.io/library/pentesa-prod-web:latest
+#66 unpacking to docker.io/library/pentesa-prod-web:latest 0.3s done
+#66 DONE 1.4s
+
+#67 [web] resolving provenance for metadata file
+#67 DONE 0.0s
+ Image pentesa-prod-migration Built 
+ Image pentesa-prod-api Built 
+ Image pentesa-prod-web Built 
+ Image pentesa-prod-worker Built 
+time="2026-12-01T12:29:47+07:00" level=warning msg="a network with name pentesa-internal exists but was not created 
+for project \"pentesa-prod\".\nSet `external: true` to use an existing network"
+ Container pentesa-db Running 
+ Container pentesa-redis Running 
+ Container pentesa-migration Recreate 
+ Container pentesa-migration Recreated 
+ Container pentesa-api Recreate 
+ Container pentesa-api Recreated 
+ Container pentesa-web Recreate 
+ Container pentesa-worker Recreate 
+ Container pentesa-web Recreated 
+ Container pentesa-worker Recreated 
+ Container pentesa-db Waiting 
+ Container pentesa-db Healthy 
+ Container pentesa-migration Starting 
+ Container pentesa-migration Started 
+ Container pentesa-redis Waiting 
+ Container pentesa-migration Waiting 
+ Container pentesa-db Waiting 
+ Container pentesa-redis Healthy 
+ Container pentesa-db Healthy 
+ Container pentesa-migration Exited 
+ Container pentesa-api Starting 
+ Container pentesa-api Started 
+ Container pentesa-api Waiting 
+ Container pentesa-db Waiting 
+ Container pentesa-redis Waiting 
+ Container pentesa-migration Waiting 
+ Container pentesa-api Waiting 
+ Container pentesa-migration Exited 
+ Container pentesa-db Healthy 
+ Container pentesa-redis Healthy 
+ Container pentesa-api Healthy 
+ Container pentesa-api Healthy 
+ Container pentesa-web Starting 
+ Container pentesa-worker Starting 
+ Container pentesa-web Started 
+ Container pentesa-worker Started 
+NAME                IMAGE                    COMMAND                  SERVICE     CREATED          STATUS                                     PORTS
+pentesa-api         pentesa-prod-api         "uvicorn apps.api.ma…"   api         13 seconds ago   Up 6 seconds (healthy)                     127.0.0.1:8000->8000/tcp
+pentesa-db          postgres:16-alpine       "docker-entrypoint.s…"   db          2 hours ago      Up 2 hours (healthy)                       5432/tcp
+pentesa-migration   pentesa-prod-migration   "alembic upgrade head"   migration   13 seconds ago   Exited (0) 6 seconds ago                   
+pentesa-redis       redis:7-alpine           "docker-entrypoint.s…"   redis       2 hours ago      Up 2 hours (healthy)                       6379/tcp
+pentesa-web         pentesa-prod-web         "docker-entrypoint.s…"   web         11 seconds ago   Up Less than a second (health: starting)   127.0.0.1:3000->3000/tcp
+pentesa-worker      pentesa-prod-worker      "python -m services.…"   worker      11 seconds ago   Up Less than a second                      

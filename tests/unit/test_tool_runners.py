@@ -233,7 +233,7 @@ async def test_no_mock_finding_in_real_report(db_session, test_project):
     ctx = await build_report_context(
         session=db_session,
         project_id=test_project.id,
-        options=ReportGenerateRequest(format="HTML")
+        options=ReportGenerateRequest(format="PDF")
     )
 
     # Check findings in report context

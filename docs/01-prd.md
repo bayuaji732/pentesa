@@ -288,7 +288,7 @@ quadrantChart
 - Vulnerability validation lifecycle with proof-of-concept capture and `curl` command generation.
 - False positive tagging with rationale tracking.
 - Findings dashboard with filtering, deduplication, and evidence preview.
-- PTES-compliant PDF and HTML report generation via WeasyPrint.
+- Corporate PTES/WSTG-aligned PDF-only report generation via ReportLab Platypus (ADR-008; bundled Carlito & Liberation Sans OFL fonts; HTML format removed, returns HTTP 422).
 - Docker Compose deployment package with PostgreSQL, Redis, Celery, and Web UI.
 
 ### Should Have (v1.1)

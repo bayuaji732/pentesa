@@ -20,8 +20,8 @@ def minimal_report_context() -> ReportContext:
         lead_tester="Auditor",
         classification="CONFIDENTIAL",
         generated_at="2026-11-25 12:00:00 UTC",
-        report_title="PTES Security Report",
-        report_format="HTML",
+        report_title="Report Pentest",
+        report_format="PDF",
         executive_narrative="Testing completed with truthful capability disclosures.",
         risk_summary={"Critical": 0, "High": 0, "Medium": 0, "Low": 0, "Informational": 0},
         total_findings=0,
@@ -45,13 +45,15 @@ def minimal_report_context() -> ReportContext:
     )
 
 
-def test_html_report_does_not_contain_ungrounded_capability_claims(tmp_path, minimal_report_context):
-    """Verify rendered PTES HTML report contains ZERO ungrounded boilerplate claims."""
-    renderer = ReportRenderer(output_dir=str(tmp_path))
-    file_path, _ = renderer.render_html(minimal_report_context)
+def test_pdf_report_does_not_contain_ungrounded_capability_claims(tmp_path, minimal_report_context):
+    """Verify rendered corporate PDF report contains ZERO ungrounded boilerplate claims (migrated from HTML in Wave 1c B3)."""
+    from pathlib import Path
+    from benchmark.p7b.score_p7b_template import extract_all_text
 
-    with open(file_path, "r", encoding="utf-8") as f:
-        html_content = f.read()
+    renderer = ReportRenderer(output_dir=str(tmp_path))
+    file_path, _ = renderer.render_pdf(minimal_report_context)
+
+    pdf_text = extract_all_text(Path(file_path).read_bytes())
 
     prohibited_claims = [
         "Layer 2 kernel/proxy egress enforcement prevented out-of-scope transmissions",
@@ -63,7 +65,7 @@ def test_html_report_does_not_contain_ungrounded_capability_claims(tmp_path, min
         "layer 2"
     ]
 
-    html_lower = html_content.lower()
-    offending_claims = [claim for claim in prohibited_claims if claim.lower() in html_lower]
+    pdf_lower = pdf_text.lower()
+    offending_claims = [claim for claim in prohibited_claims if claim.lower() in pdf_lower]
 
-    assert len(offending_claims) == 0, f"Found ungrounded capability claims in rendered HTML: {offending_claims}"
+    assert len(offending_claims) == 0, f"Found ungrounded capability claims in rendered PDF: {offending_claims}"

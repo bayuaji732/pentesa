@@ -3,7 +3,7 @@
 > **Document Identifier:** PENTESA-REPORT-SPEC-V1.0  
 > **Status:** Approved for Implementation  
 > **Methodology Compliance:** Penetration Testing Execution Standard (PTES) & OWASP WSTG v4.2  
-> **Rendering Technology:** WeasyPrint (HTML+CSS to PDF) + Standalone Interactive HTML  
+> **Rendering Technology:** ReportLab Platypus (PDF-only per ADR-008; bundled Carlito & Liberation Sans OFL TrueType fonts; legacy HTML/WeasyPrint retired and archived via tag `pre-html-removal`)  
 > **Target Release:** v1.0  
 
 ---

@@ -166,7 +166,7 @@ async def test_simulated_finding_tagged_and_excluded_from_report(db_session: Asy
     # 2. Build report context and assert simulated finding is excluded
     report_options = ReportGenerateRequest(
         project_id=project.id,
-        format="HTML"
+        format="PDF"
     )
     context = await build_report_context(db_session, project.id, report_options)
 

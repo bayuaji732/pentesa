@@ -248,7 +248,7 @@ No direct custom hardware interfaces required. Interacts with standard network i
 ### 4.10 Module J: Reporting & Export Engine (SRS-FR-RP)
 
 - **SRS-FR-RP-001 (PTES Report Generation):** The system shall compile formal penetration testing reports structured according to the Penetration Testing Execution Standard (PTES).
-- **SRS-FR-RP-002 (Format Support):** The system shall export reports in both standalone, printable PDF format (via WeasyPrint) and interactive self-contained HTML format.
+- **SRS-FR-RP-002 (Format Support):** The system shall export reports exclusively in standalone, printable PDF format via ReportLab Platypus with embedded Carlito and Liberation Sans fonts (per ADR-008); legacy HTML format is retired and rejected with HTTP 422.
 - **SRS-FR-RP-003 (Executive & Technical Sections):** Reports shall contain:
   1. Executive Summary with risk posture charts and key metrics.
   2. Scope & Rules of Engagement.

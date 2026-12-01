@@ -165,10 +165,28 @@ async def build_report_context(
     def _to_report_item(f: Finding) -> FindingReportItem:
         primary_evidence: Optional[FindingEvidence] = f.evidence[0] if f.evidence else None
 
-        ep_url = f.endpoint.url if f.endpoint and hasattr(f.endpoint, "url") else (
-            f"https://{f.endpoint.fqdn}{f.endpoint.url_path}" if f.endpoint else "Target Host"
-        )
-        ep_method = f.endpoint.http_method if f.endpoint else "GET"
+        if f.endpoint and hasattr(f.endpoint, "url"):
+            ep_url = f.endpoint.url
+            ep_method = f.endpoint.http_method or "GET"
+        elif f.endpoint:
+            ep_url = f"https://{f.endpoint.fqdn}{f.endpoint.url_path}"
+            ep_method = f.endpoint.http_method or "GET"
+        elif primary_evidence and getattr(primary_evidence, "original_request_url", None):
+            ep_url = redact_raw_stream(primary_evidence.original_request_url, custom_secrets=custom_secrets)
+            ep_method = "GET"
+            if primary_evidence.raw_request:
+                first_line = primary_evidence.raw_request.splitlines()[0].strip() if primary_evidence.raw_request.splitlines() else ""
+                parts = first_line.split()
+                if parts and parts[0].upper() in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
+                    ep_method = parts[0].upper()
+        elif primary_evidence and primary_evidence.raw_request:
+            lines = primary_evidence.raw_request.splitlines()
+            parts = lines[0].strip().split() if lines else []
+            ep_method = parts[0].upper() if len(parts) >= 1 and parts[0].upper() in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"} else "GET"
+            ep_url = parts[1] if len(parts) >= 2 else "Target Host"
+        else:
+            ep_url = "Target Host"
+            ep_method = "GET"
 
         return FindingReportItem(
             id=f"FIND-{str(f.id)[:8].upper()}",
@@ -176,15 +194,18 @@ async def build_report_context(
             severity=f.severity,
             cvss_score=float(f.cvss_score) if f.cvss_score is not None else None,
             cvss_vector=f.cvss_vector,
-            cwe_id=f.cwe_id or "CWE-Unknown",
-            wstg_id=f.wstg_id or "WSTG-GENERIC",
+            cvss_source=getattr(f, "cvss_source", "ESTIMATED") or "ESTIMATED",
+            cwe_id=f.cwe_id or None,
+            wstg_id=f.wstg_id or None,
             owasp_category=f.owasp_category or "OWASP Top 10",
             endpoint_url=ep_url,
             http_method=ep_method,
             affected_parameter=f.affected_parameter,
+            occurrence_count=int(getattr(f, "occurrence_count", 1) or 1),
+            detection_source=getattr(f, "detection_source", None),
             description=redact_raw_stream(f.description, custom_secrets=custom_secrets),
-            business_impact=redact_raw_stream(f.business_impact or "Unauthorized access or system manipulation.", custom_secrets=custom_secrets),
-            remediation_guidance=redact_raw_stream(f.remediation_guidance or "Apply secure input validation and access controls.", custom_secrets=custom_secrets),
+            business_impact=redact_raw_stream(f.business_impact, custom_secrets=custom_secrets) if f.business_impact else None,
+            remediation_guidance=redact_raw_stream(f.remediation_guidance, custom_secrets=custom_secrets) if f.remediation_guidance else None,
             reproduction_curl=redact_raw_stream(primary_evidence.reproduction_curl, custom_secrets=custom_secrets) if primary_evidence and primary_evidence.reproduction_curl else None,
             raw_request=redact_raw_stream(primary_evidence.raw_request, custom_secrets=custom_secrets) if (primary_evidence and options.include_raw_evidence and primary_evidence.raw_request) else None,
             raw_response=redact_raw_stream(primary_evidence.raw_response, custom_secrets=custom_secrets) if (primary_evidence and options.include_raw_evidence and primary_evidence.raw_response) else None,
@@ -246,23 +267,38 @@ async def build_report_context(
     if not long_term_actions:
         long_term_actions.append("Perform quarterly recurring automated penetration tests.")
 
+    import os
     now_utc = datetime.datetime.now(datetime.timezone.utc)
     start_dt = project.authorization_start or project.created_at
-    end_dt = project.authorization_end or now_utc
+    end_dt = project.updated_at or project.authorization_end or now_utc
+
+    app_desc = getattr(options, "application_description_override", None) or (
+        project.description.strip() if project.description and project.description.strip() else None
+    )
+    logo_path = getattr(options, "client_logo_url", None) or os.getenv("PENTESA_REPORT_LOGO_PATH") or None
 
     return ReportContext(
         project_id=str(project.id),
         project_name=project.name,
-        client_name=getattr(project, "client_name", None) or project.name,
+        client_name=getattr(options, "company", None) or getattr(project, "client_name", None) or "",
         target_scope=target_scope,
         excluded_scope=excluded_scope,
         start_date=start_dt.strftime("%Y-%m-%d"),
         end_date=end_dt.strftime("%Y-%m-%d"),
         lead_tester=lead_tester,
-        classification="STRICTLY CONFIDENTIAL",
+        pentester=getattr(options, "pentester", None),
+        reviewer_1=getattr(options, "reviewer_1", None),
+        reviewer_2=getattr(options, "reviewer_2", None),
+        pic_pm=getattr(options, "pic_pm", None),
+        company=getattr(options, "company", None),
+        application_description=app_desc,
+        application_purpose=getattr(options, "application_purpose", None),
+        retest_date=getattr(options, "retest_date", None),
+        logo_path=logo_path,
+        classification="Confidential",
         generated_at=now_utc.strftime("%Y-%m-%d %H:%M:%S UTC"),
-        report_title=options.title or f"Penetration Testing Execution Standard (PTES) Report — {project.name}",
-        report_format=options.format,
+        report_title=options.title or "Report Pentest",
+        report_format="PDF",
         executive_narrative=executive_narrative,
         risk_summary=risk_summary,
         total_findings=len(finding_items),

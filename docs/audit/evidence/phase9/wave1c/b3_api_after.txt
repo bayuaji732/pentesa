@@ -1,0 +1,25 @@
+﻿=== WAVE 1C B3 PASSING-AFTER ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\User2\Documents\work\pentesa\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User2\Documents\work\pentesa
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.4.1.post1, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 13 items
+
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_format_returns_clear_422 PASSED [  7%]
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_pdf_generate_accepts_all_wave1c_parameters PASSED [ 15%]
+tests/unit/test_wave1c_api_pdf_only.py::test_b3_html_renderer_and_template_removed PASSED [ 23%]
+tests/unit/test_report_boilerplate_grounding.py::test_pdf_report_does_not_contain_ungrounded_capability_claims PASSED [ 30%]
+tests/unit/test_reporting_engine.py::test_report_renderer_pdf_text_sections PASSED [ 38%]
+tests/unit/test_reporting_engine.py::test_report_renderer_pdf PASSED     [ 46%]
+tests/unit/test_reporting_engine.py::test_report_renderer_pdf_escapes_xml_special_chars PASSED [ 53%]
+tests/unit/test_reporting_engine.py::test_reporting_service_lifecycle PASSED [ 61%]
+tests/unit/test_reporting_engine.py::test_finding_retest_and_triage PASSED [ 69%]
+tests/unit/test_wave1c_renderer.py::test_b2_template_report_passes_frozen_p7b_scorer PASSED [ 76%]
+tests/unit/test_wave1c_renderer.py::test_b2_zero_findings_and_missing_human_fields_draft PASSED [ 84%]
+tests/unit/test_wave1c_fonts.py::test_bundled_ttf_files_and_licences_valid PASSED [ 92%]
+tests/unit/test_wave1c_fonts.py::test_register_report_fonts_and_embed_in_pdf PASSED [100%]
+
+============================= 13 passed in 4.25s ==============================

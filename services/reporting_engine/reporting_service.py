@@ -53,14 +53,11 @@ class ReportingService:
             user=user
         )
 
-        # 3. Render Document
+        # 3. Render Document (PDF-only per ADR-008)
         export_format = payload.format.upper()
-        if export_format == "PDF":
-            file_path, file_hash = self.renderer.render_pdf(context)
-        elif export_format == "HTML":
-            file_path, file_hash = self.renderer.render_html(context, template_name="ptes_standard.html")
-        else:
-            raise BadRequestError(f"Unsupported report format: '{payload.format}'. Supported: PDF, HTML.")
+        if export_format != "PDF":
+            raise BadRequestError(f"Unsupported report format: '{payload.format}'. Only 'pdf' is supported per ADR-008.")
+        file_path, file_hash = self.renderer.render_pdf(context)
 
         # 4. Create Database Record
         report_title = payload.title or f"PTES Penetration Test Report — {project.name}"

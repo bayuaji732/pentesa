@@ -1,0 +1,292 @@
+{
+  "timestamp_utc": "2026-12-01T05:01:46.218186+00:00",
+  "scorer": "benchmark/p7b/score_p7b_template.py (tag p7b-scorer-frozen)",
+  "total_fresh_generations_N": 12,
+  "sample_pdf_for_visual_review": "C:\\Users\\User2\\Documents\\work\\pentesa\\.scratch\\wave1c_b4_pdfs\\report_6e385f8a-383f-446e-aae6-c88d5821cd00_fc44b55b.pdf",
+  "positive_control": {
+    "path": "docs/assets/Report Pentest (nama aplikasi).pdf",
+    "checks_passed": 15,
+    "checks_total": 15,
+    "score_pct": 100.0,
+    "status": "PASSED",
+    "failed_checks": []
+  },
+  "negative_control": {
+    "path": ".scratch/old_ptes_neg_control.pdf",
+    "checks_passed": 6,
+    "checks_total": 15,
+    "score_pct": 40.0,
+    "status": "FAILED",
+    "failed_checks": [
+      "P7B-TC-CONF-01",
+      "P7B-TC-COLOR-01",
+      "P7B-TC-ORDER-01",
+      "P7B-TC-TABLE-01A",
+      "P7B-TC-TABLE-01B",
+      "P7B-TC-TABLE-01C",
+      "P7B-TC-TABLE-01D",
+      "P7B-TC-NUM-01",
+      "P7B-TC-CVSS4-01"
+    ]
+  },
+  "generations": [
+    {
+      "scenario": "with_findings",
+      "run": 1,
+      "sha256": "ffbcba49ea360346",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137027,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "with_findings",
+      "run": 2,
+      "sha256": "3dc53e205b0434cb",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137027,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "with_findings",
+      "run": 3,
+      "sha256": "fb1fb3cda918d70d",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137027,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "zero_findings",
+      "run": 1,
+      "sha256": "aea516ca231f5fd2",
+      "checks_passed": 14,
+      "checks_total": 15,
+      "score_pct": 93.3,
+      "status": "PASSED",
+      "failed_checks": [
+        "P7B-TC-CVSS4-01"
+      ],
+      "extra_checks": {
+        "pages": 2,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 130460,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "zero_findings",
+      "run": 2,
+      "sha256": "ab1f0e117ad1679b",
+      "checks_passed": 14,
+      "checks_total": 15,
+      "score_pct": 93.3,
+      "status": "PASSED",
+      "failed_checks": [
+        "P7B-TC-CVSS4-01"
+      ],
+      "extra_checks": {
+        "pages": 2,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 130460,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "zero_findings",
+      "run": 3,
+      "sha256": "921ed0aac795fbc9",
+      "checks_passed": 14,
+      "checks_total": 15,
+      "score_pct": 93.3,
+      "status": "PASSED",
+      "failed_checks": [
+        "P7B-TC-CVSS4-01"
+      ],
+      "extra_checks": {
+        "pages": 2,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 130460,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "with_candidates",
+      "run": 1,
+      "sha256": "f850dd87403cd36e",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 5,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 138260,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "with_candidates",
+      "run": 2,
+      "sha256": "15a794aa77e9de18",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 5,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 138260,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "with_candidates",
+      "run": 3,
+      "sha256": "380350703f425d3f",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 5,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 138260,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "missing_human_fields",
+      "run": 1,
+      "sha256": "d14a98f36a08cfb7",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137357,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "missing_human_fields",
+      "run": 2,
+      "sha256": "87047f01f58a0813",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137357,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    },
+    {
+      "scenario": "missing_human_fields",
+      "run": 3,
+      "sha256": "a8150aeda0a0fdee",
+      "checks_passed": 15,
+      "checks_total": 15,
+      "score_pct": 100.0,
+      "status": "PASSED",
+      "failed_checks": [],
+      "extra_checks": {
+        "pages": 4,
+        "confidential_header_every_page": true,
+        "poc_redaction_pass": true,
+        "fonts_embedded": true,
+        "severity_palette_sampled": true,
+        "text_extractable_chars": 137357,
+        "empty_report_neutral": true,
+        "candidate_separation": true,
+        "draft_and_not_provided": true
+      }
+    }
+  ]
+}

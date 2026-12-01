@@ -1,0 +1,108 @@
+{
+  "version": "1.0.0",
+  "description": "Reviewed static CWE and OWASP WSTG v4.2 Impact and Reference mappings for deterministic penetration test reporting (Wave 1c B2). No model-generated text or links.",
+  "cwe": {
+    "CWE-89": {
+      "impact": "An attacker can inject arbitrary SQL statements to read, modify, or delete database records, bypass authentication, and potentially compromise underlying database host confidentiality and integrity.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/05-Testing_for_SQL_Injection"
+      ]
+    },
+    "CWE-78": {
+      "impact": "An attacker can execute arbitrary operating system commands with the privileges of the application service account, leading to full server compromise, lateral movement, and data exfiltration.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/12-Testing_for_Command_Injection"
+      ]
+    },
+    "CWE-79": {
+      "impact": "An attacker can execute arbitrary JavaScript in the victim's browser session, enabling session hijacking, credential theft, unauthorized actions on behalf of the user, and DOM defacement.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/79.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/01-Testing_for_Reflected_Cross_Site_Scripting"
+      ]
+    },
+    "CWE-918": {
+      "impact": "An attacker can coerce the server into issuing arbitrary outbound network requests to internal services, cloud metadata endpoints, or restricted hosts, exposing internal data or facilitating network pivoting.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/918.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/19-Testing_for_Server-Side_Request_Forgery"
+      ]
+    },
+    "CWE-22": {
+      "impact": "An attacker can traverse outside the intended web root directory to read sensitive configuration files, credentials, or source code from the server filesystem.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/22.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/05-Authorization_Testing/01-Testing_Directory_Traversal_File_Include"
+      ]
+    },
+    "CWE-639": {
+      "impact": "An authenticated attacker can access or modify resources belonging to other users or tenants by manipulating object identifiers, resulting in unauthorized data disclosure or tampering.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/639.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References"
+      ]
+    },
+    "CWE-862": {
+      "impact": "Missing authorization checks allow unauthenticated or lower-privileged users to invoke restricted functionality or access sensitive data without proper privilege verification.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/862.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/05-Authorization_Testing/02-Testing_for_Bypassing_Authorization_Schema"
+      ]
+    },
+    "CWE-352": {
+      "impact": "An attacker can trick an authenticated user's browser into submitting forged state-changing requests to the application without the user's consent.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/352.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/06-Session_Management_Testing/05-Testing_for_Cross_Site_Request_Forgery"
+      ]
+    },
+    "CWE-1336": {
+      "impact": "Improper neutralization of template syntax allows an attacker to inject template directives that can disclose server internals or achieve remote code execution.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/1336.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/18-Testing_for_Server-side_Template_Injection"
+      ]
+    },
+    "CWE-693": {
+      "impact": "Absence of recommended defensive HTTP security headers weakens browser-side protections against clickjacking, MIME sniffing, and cross-site scripting.",
+      "references": [
+        "https://cwe.mitre.org/data/definitions/693.html",
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/11-Client-side_Testing/09-Testing_for_Clickjacking"
+      ]
+    }
+  },
+  "wstg": {
+    "WSTG-INPV-05": {
+      "impact": "SQL injection permits unauthorized database read/write operations and authentication bypass.",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/05-Testing_for_SQL_Injection"
+      ]
+    },
+    "WSTG-INPV-01": {
+      "impact": "Reflected cross-site scripting enables client-side script execution in victim browser sessions.",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/01-Testing_for_Reflected_Cross_Site_Scripting"
+      ]
+    },
+    "WSTG-INPV-12": {
+      "impact": "OS command injection enables arbitrary command execution on the application host.",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/12-Testing_for_Command_Injection"
+      ]
+    },
+    "WSTG-INPV-19": {
+      "impact": "Server-side request forgery enables unauthorized server-originated access to internal or external endpoints.",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/07-Input_Validation_Testing/19-Testing_for_Server-Side_Request_Forgery"
+      ]
+    },
+    "WSTG-ATHZ-04": {
+      "impact": "Insecure direct object references expose unauthorized tenant or user records.",
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References"
+      ]
+    }
+  }
+}

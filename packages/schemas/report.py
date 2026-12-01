@@ -105,12 +105,15 @@ class FindingReportItem(BaseModel):
     severity: str
     cvss_score: Optional[float] = None
     cvss_vector: Optional[str] = None
+    cvss_source: str = "ESTIMATED"
     cwe_id: Optional[str] = None
     wstg_id: Optional[str] = None
     owasp_category: Optional[str] = None
     endpoint_url: str
     http_method: str
     affected_parameter: Optional[str] = None
+    occurrence_count: int = 1
+    detection_source: Optional[str] = None
     description: str
     business_impact: Optional[str] = None
     remediation_guidance: Optional[str] = None
@@ -125,7 +128,7 @@ class FindingReportItem(BaseModel):
 
 
 class ReportContext(BaseModel):
-    """Strongly-typed data context passed to Jinja2 rendering pipeline."""
+    """Strongly-typed data context passed to ReportLab PDF rendering pipeline."""
     project_id: str
     project_name: str
     client_name: str
@@ -134,10 +137,19 @@ class ReportContext(BaseModel):
     start_date: str
     end_date: str
     lead_tester: str
-    classification: str = "STRICTLY CONFIDENTIAL"
+    pentester: Optional[str] = None
+    reviewer_1: Optional[str] = None
+    reviewer_2: Optional[str] = None
+    pic_pm: Optional[str] = None
+    company: Optional[str] = None
+    application_description: Optional[str] = None
+    application_purpose: Optional[str] = None
+    retest_date: Optional[str] = None
+    logo_path: Optional[str] = None
+    classification: str = "Confidential"
     generated_at: str
-    report_title: str
-    report_format: str
+    report_title: str = "Report Pentest"
+    report_format: str = "PDF"
 
     # Executive Summary & Risk Posture
     executive_narrative: str

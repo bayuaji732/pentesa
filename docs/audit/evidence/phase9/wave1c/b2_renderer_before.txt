@@ -1,0 +1,50 @@
+﻿=== WAVE 1C B2 FAILING-BEFORE ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\User2\Documents\work\pentesa\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\User2\Documents\work\pentesa
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.4.1.post1, cov-7.1.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 2 items
+
+tests/unit/test_wave1c_renderer.py::test_b2_template_report_passes_frozen_p7b_scorer FAILED [ 50%]
+tests/unit/test_wave1c_renderer.py::test_b2_zero_findings_and_missing_human_fields_draft FAILED [100%]
+
+================================== FAILURES ===================================
+______________ test_b2_template_report_passes_frozen_p7b_scorer _______________
+
+tmp_path = WindowsPath('C:/Users/User2/AppData/Local/Temp/pytest-of-User/pytest-77/test_b2_template_report_passes0')
+
+    def test_b2_template_report_passes_frozen_p7b_scorer(tmp_path):
+        """Rendered PDF with findings passes frozen score_p7b_template.py (15/15) with embedded Carlito fonts."""
+        ctx = _make_context(with_findings=True)
+        renderer = ReportRenderer(output_dir=str(tmp_path))
+        pdf_path, sha = renderer.render_pdf(ctx)
+        assert len(sha) == 64
+    
+        score = score_pdf_report(pathlib.Path(pdf_path), pathlib.Path("benchmark/ground_truth_p7b_template.yaml"))
+>       assert score["checks_passed"] == score["checks_total"], f"Failed checks: {[d for d in score['details'] if not d['passed']]}"
+E       AssertionError: Failed checks: [{'id': 'P7B-TC-CONF-01', 'description': 'Confidential Classification Header', 'passed': False, 'info': 'Header badge present'}, {'id': 'P7B-TC-COLOR-01', 'description': 'Severity & Table Color Palette Sampling', 'passed': False, 'info': 'Color palette sampled in PDF streams'}, {'id': 'P7B-TC-ORDER-01', 'description': 'Section & Label Order Sequence', 'passed': False, 'info': 'Insufficient section headings found: count=0'}, {'id': 'P7B-TC-TABLE-01A', 'description': 'Table 1 Assessment Dates Presence', 'passed': False, 'info': 'Assessment dates table'}, {'id': 'P7B-TC-TABLE-01B', 'description': 'Table 2 Findings Summary Presence', 'passed': False, 'info': 'Columns: Temuan, Severity, Method, Status'}, {'id': 'P7B-TC-TABLE-01C', 'description': 'Table 3 Sign-Off Approval Presence', 'passed': False, 'info': 'Columns: Role, Nama Perusahaan, Nama Individu, TTD'}, {'id': 'P7B-TC-TABLE-01D', 'description': 'Table 4 Detail Vulnerability Section', 'passed': False, 'info': 'Detail Vulnerability present'}, {'id': 'P7B-TC-NUM-01', 'description': 'Finding Numbering vs Summary Consistency', 'passed': False, 'info': 'Finding numbers align between summary and detail'}, {'id': 'P7B-TC-CVSS4-01', 'description': 'CVSS v4.0 Full Vector Conformance', 'passed': False, 'info': 'No CVSS v4.0 vector found'}]
+E       assert 6 == 15
+
+tests\unit\test_wave1c_renderer.py:131: AssertionError
+____________ test_b2_zero_findings_and_missing_human_fields_draft _____________
+
+tmp_path = WindowsPath('C:/Users/User2/AppData/Local/Temp/pytest-of-User/pytest-77/test_b2_zero_findings_and_miss0')
+
+    def test_b2_zero_findings_and_missing_human_fields_draft(tmp_path):
+        """Zero-findings report shows neutral text; missing human fields show 'Not provided', '-', and DRAFT."""
+        ctx = _make_context(with_findings=False, with_candidates=True, missing_human_fields=True)
+        renderer = ReportRenderer(output_dir=str(tmp_path))
+        pdf_path, _ = renderer.render_pdf(ctx)
+        text = " ".join(extract_all_text(pathlib.Path(pdf_path).read_bytes()).split())
+    
+>       assert "No confirmed findings in the tested scope" in text
+E       assert 'No confirmed findings in the tested scope' in '%PDF-1.4 %\x93\x8c\x8b\x9e ReportLab Generated PDF document (opensource) 1 0 obj << /F1 2 0 R /F2 3 0 R >> endobj 2 0 obj << /BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font >> endobj 3 0 obj << /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font >> endobj 4 0 obj << /Contents 10 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 9 0 R /Resources << /Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ] >> /Rotate 0 /Trans << >> /Type /Page >> endobj 5 0 obj << /Contents 11 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 9 0 R /Resources << /Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ] >> /Rotate 0 /Trans << >> /Type /Page >> endobj 6 0 obj << /Contents 12 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 9 0 R /Resources << /Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ] >> /Rotate 0 /Trans << >> /Type /Page >> endobj 7 0 obj << /PageMode /UseNone /Pages 9 0 R /Type /Catalog >> endobj 8 0 obj << /Author (\\(anonymous\\)) /CreationDate (D:20261201114726+07\'00\') /Creator (\\(unspecified\\)) /Keywords () /ModDate (D:20261201114726+07\'00\') /Producer (ReportLab PDF Library - \\(...;DSYG(.bKINUoJmnpY6/^O`;)3>M=>tNHP"@KcM^44ECpo!mcs7s&b9lW[lm(.]:[&(U[qLV+8*fOEm#^s]<c=e@:Spmi.1$E@,VP<9Gt.\'DQb#/5as>;@PXf^3/WLK&6r=\\LUABt3&X&RoLd?BD[#@I<bgX\\\\%1*B:M"b[.l,(:/ZpCaK2;tQ[Zsq*`Ptll?CR@JUI?)-%8$``Q]Ys0.oB^-3/-q&rLAana)\\k/16>,:rCj?^]JJ92dh,!??34Nn4Hd7n2o4YhM5P]LM2;1\\-!W=^)CDR^;l\\ZAoT_j)`CS[<\\lGMO]GrFE/S+hQ94n_s)*udULSHpJL,WFA;3%][i@+<*]?e_GOGAW1p3K,IM4YY>$<k:N(5O^-,67K&`c2^TBos5bXe&k#k\\\\Zkp^^h5c\'G2D=ENuq3d-U/0W9oQ03do=`\\(K\';3MnVge:1O<.?>r(%kELdL1hTRK8hgTo7[T\']aP<^;?IM/(s7EN=rP%[SrN/mG0h1NL6qipk[3(^Dq)7?0^a+eWZld1W1s\'-[hoj)RA,FMNa*@3!p/^f)MTjph(jT-;jh9DRQiB4lm>LVBXg!^b%ZkVoGbNTnfa(cGs5G^L8"!p;3D0nSad8/a0l4\'6$NS!dI:1g%FTH%,ZBru8eAU;]Z?;<_uPEE.TNiHg+1`,g`eDoAUEObY.#G*@Z\'4%M9XRe)AX6@!",0Mci~>endstream endobj xref 0 13 0000000000 65535 f 0000000061 00000 n 0000000102 00000 n 0000000209 00000 n 0000000321 00000 n 0000000525 00000 n 0000000729 00000 n 0000000933 00000 n 0000001001 00000 n 0000001281 00000 n 0000001352 00000 n 0000002491 00000 n 0000003758 00000 n trailer << /ID [<e6e2dd1da00c967a502c76e7664eb98a><e6e2dd1da00c967a502c76e7664eb98a>] % ReportLab generated PDF document -- digest (opensource) /Info 8 0 R /Root 7 0 R /Size 13 >> startxref 4708 %%EOF'
+
+tests\unit\test_wave1c_renderer.py:157: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/unit/test_wave1c_renderer.py::test_b2_template_report_passes_frozen_p7b_scorer
+FAILED tests/unit/test_wave1c_renderer.py::test_b2_zero_findings_and_missing_human_fields_draft
+============================== 2 failed in 0.30s ==============================

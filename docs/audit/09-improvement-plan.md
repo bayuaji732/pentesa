@@ -7,8 +7,8 @@
 
 ---
 
-### NI-03 Operational Safety Justification
-Active scanning stays strictly confined to the isolated benchmark network (`pentesa-bench`) until the NI-03 Layer-2 egress proxy is implemented in Wave 2. Empirical proof of containment: Docker compose network definitions isolate benchmark targets on private bridge networks without public gateways, and continuous canary sensor monitoring (`bench-canary-sensor` at `10.99.0.100:9099`) registered exactly 0 canary packets/hits across all runs in Phases 2 through 8. No scans against uncontained public targets are permitted until NI-03 is deployed.
+### NI-03 Operational Safety Justification & Architecture Design (ADR-011)
+Active scanning stays strictly confined to the isolated benchmark network (`pentesa-bench`) until the NI-03 Layer-2 egress proxy is implemented in Wave 2b (design completed in `docs/audit/adr/ADR-011-egress-control.md`, Status: `PROPOSED`, recommending **Option A**: Docker `internal: true` network for `api`/`worker` + dedicated scope-aware forward proxy container with per-job JWT auth, DNS pinning, fail-closed evaluation, and audit trail logging; implementation gated on explicit stakeholder approval). Empirical proof of containment: Docker compose network definitions isolate benchmark targets on private bridge networks without public gateways, and continuous canary sensor monitoring (`bench-canary-sensor` at `10.99.0.100:9099`) registered exactly 0 canary packets/hits across all runs in Phases 2 through 9. No scans against uncontained public targets are permitted until NI-03 is deployed.
 
 ---
 

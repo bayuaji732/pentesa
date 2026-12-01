@@ -38,7 +38,7 @@ class ReconnaissanceAgent(BaseAgent):
             agent_id="AGT-03",
             agent_name="Reconnaissance & Surface Mapping Agent",
             phase="RECON",
-            allowed_tools=["subfinder", "tls_inspector", "web_crawler", "parameter_extractor"],
+            allowed_tools=["tls_inspector", "web_crawler", "parameter_extractor"],
             risk_tier="Low",
             system_prompt=(
                 "You are the Reconnaissance & Attack Surface Mapping Agent (AGT-03/04) for Pentesa. "

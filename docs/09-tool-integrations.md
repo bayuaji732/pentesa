@@ -253,7 +253,7 @@ All CLI tool subprocesses execute within the worker container under strict sandb
 > [!NOTE] Implementation Status: **PLANNED / Allowlist-Only (ADR-002 Tier 3; Post-Phase 10)**
 > - **Wrapper:** Absent (Zero wrapper implementation).
 > - **Binary:** Absent in both `api` and `worker` container images.
-> - **Agent:** `ReconAgent` (`subfinder` in allowlist).
+> - **Agent:** `ReconAgent` — **Removed from `ReconnaissanceAgent.allowed_tools` in Wave 2a (W4) per ADR-002** (no wrapper exists; Tier-2 gated on NI-03 Layer-2 egress proxy).
 > - **Usage:** Never executed. External egress active reconnaissance deferred until NI-03 controls are completed.
 
 - **Role:** Passive OSINT discovery of subdomains via Certificate Transparency logs and search engines without sending packets to target infrastructure.

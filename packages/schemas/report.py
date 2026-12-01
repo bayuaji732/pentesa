@@ -14,10 +14,12 @@ class ReportGenerateRequest(BaseModel):
     )
     template_name: str = Field(
         default="ptes_standard",
+        max_length=100,
         description="Template identifier (corporate ReportLab PDF template)"
     )
     title: Optional[str] = Field(
         default=None,
+        max_length=300,
         description="Optional custom title for the report"
     )
     include_raw_evidence: bool = Field(
@@ -26,6 +28,7 @@ class ReportGenerateRequest(BaseModel):
     )
     severity_filter: Optional[List[str]] = Field(
         default=None,
+        max_length=10,
         description="Filter findings to include only specified severities (e.g. ['Critical', 'High'])"
     )
     section_toggles: Optional[Dict[str, bool]] = Field(
@@ -34,42 +37,52 @@ class ReportGenerateRequest(BaseModel):
     )
     executive_summary_override: Optional[str] = Field(
         default=None,
+        max_length=8000,
         description="Custom executive narrative overriding automatic synthesis"
     )
     client_logo_url: Optional[str] = Field(
         default=None,
-        description="Optional local path to client logo for the cover page"
+        max_length=500,
+        description="Deprecated; ignored by renderer (only server PENTESA_REPORT_LOGO_PATH is permitted)"
     )
     pentester: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="Lead pentester name for cover and sign-off table"
     )
     reviewer_1: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="Reviewer 1 individual name for sign-off table"
     )
     reviewer_2: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="Reviewer 2 individual name for sign-off table"
     )
     pic_pm: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="PIC/PM individual name for sign-off table"
     )
     company: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="Organization/company name for sign-off table"
     )
     application_purpose: Optional[str] = Field(
         default=None,
+        max_length=4000,
         description="Application purpose text (renders 'Not provided' when omitted)"
     )
     application_description_override: Optional[str] = Field(
         default=None,
+        max_length=4000,
         description="Optional override for Application Description (otherwise Project.description or 'Not provided')"
     )
     retest_date: Optional[str] = Field(
         default=None,
+        max_length=64,
         description="Retest completion date (renders '-' when omitted)"
     )
 

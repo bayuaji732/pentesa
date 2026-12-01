@@ -3,12 +3,17 @@
 import hashlib
 import json
 import os
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import escape as _xml_escape
 
 from reportlab import rl_config
+
+# Gate 6 H3: Disable all ReportLab remote/local URI fetching globally
+rl_config.trustedHosts = []
+rl_config.trustedSchemes = []
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -57,6 +62,65 @@ SEVERITY_PALETTE: Dict[str, Tuple[str, str]] = {
 }
 
 _STATIC_REF_PATH = Path(__file__).resolve().parents[2] / "packages" / "common" / "cwe_wstg_references.json"
+
+
+# Gate 6 H3: Control chars (except \n, \t) and Unicode Bidi/RTL override/isolate chars
+_UNSAFE_CTRL_BIDI_RE = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]"
+)
+
+MAX_FINDINGS_IN_REPORT = 200
+MAX_CANDIDATES_IN_REPORT = 100
+MAX_SCOPE_ITEMS = 50
+_ALLOWED_LOGO_SUFFIXES = {".png", ".jpg", ".jpeg"}
+_MAX_LOGO_BYTES = 5 * 1024 * 1024
+
+
+def escape_pdf_text(
+    value: Optional[str],
+    *,
+    max_len: int = 2000,
+    default: str = "",
+) -> str:
+    """Single shared ReportLab Paragraph text sanitizer and XML-markup escaper (Gate 6 H3).
+
+    1. Strips ASCII control characters and Unicode RTL/Bidi override characters.
+    2. Normalizes line endings.
+    3. Enforces a strict maximum character length with an explicit truncation marker
+       so oversized/100k strings never cause ReportLab LayoutError or page explosion.
+    4. Escapes XML/ReportLab markup (<, >, &) so all tags render literally.
+    """
+    text = (value if value is not None else "").replace("\r\n", "\n").replace("\r", "\n")
+    text = _UNSAFE_CTRL_BIDI_RE.sub("", text).strip()
+    if not text:
+        text = default
+    if max_len > 0 and len(text) > max_len:
+        text = text[:max_len] + " ...[truncated]"
+    return _xml_escape(text)
+
+
+def _resolve_validated_logo_path() -> Optional[str]:
+    """Return validated server-configured logo path only (never user/request-supplied paths)."""
+    raw = (os.getenv("PENTESA_REPORT_LOGO_PATH") or "").strip()
+    if not raw or "://" in raw:
+        return None
+    p = Path(raw)
+    if ".." in p.parts:
+        return None
+    try:
+        resolved = p.resolve(strict=True)
+    except OSError:
+        return None
+    if not resolved.is_file():
+        return None
+    if resolved.suffix.lower() not in _ALLOWED_LOGO_SUFFIXES:
+        return None
+    try:
+        if resolved.stat().st_size > _MAX_LOGO_BYTES:
+            return None
+    except OSError:
+        return None
+    return str(resolved)
 
 
 def _load_static_cwe_wstg_refs() -> Dict[str, Any]:
@@ -121,6 +185,9 @@ class ReportRenderer:
         """Compile corporate A4 PDF deliverable per benchmark/p7b/template_spec.yaml."""
         # Emit standard FlateDecode streams (no ASCII85 wrapper) for universal text extractability
         rl_config.useA85 = 0
+        # Gate 6 H3: Ensure ReportLab never fetches remote or local URIs from markup
+        rl_config.trustedHosts = []
+        rl_config.trustedSchemes = []
         register_report_fonts()
 
         report_id = str(uuid.uuid4())
@@ -160,55 +227,55 @@ class ReportRenderer:
         # Styles using bundled Carlito (Calibri-metric) and LiberationSans (Arial-metric)
         style_title = ParagraphStyle(
             "TplTitle", fontName=FONT_BODY_BOLD, fontSize=18.0, leading=22.0,
-            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=4,
+            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=4, splitLongWords=1,
         )
         style_app_name = ParagraphStyle(
             "TplAppName", fontName=FONT_BODY_BOLD, fontSize=18.0, leading=22.0,
-            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=14,
+            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=14, splitLongWords=1,
         )
         style_pentester_lbl = ParagraphStyle(
             "TplPentesterLbl", fontName=FONT_BODY_BOLD, fontSize=14.0, leading=18.0,
-            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=4,
+            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=4, splitLongWords=1,
         )
         style_pentester_name = ParagraphStyle(
             "TplPentesterName", fontName=FONT_BODY_BOLD, fontSize=20.0, leading=24.0,
-            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=18,
+            alignment=1, textColor=colors.HexColor("#000000"), spaceAfter=18, splitLongWords=1,
         )
         style_h1 = ParagraphStyle(
             "TplH1", fontName=FONT_BODY_BOLD, fontSize=14.0, leading=18.0,
             alignment=0, textColor=colors.HexColor("#000000"), spaceBefore=12, spaceAfter=6,
-            keepWithNext=True,
+            keepWithNext=True, splitLongWords=1,
         )
         style_body = ParagraphStyle(
             "TplBody", fontName=FONT_BODY, fontSize=11.0, leading=14.0,
-            alignment=0, textColor=colors.HexColor("#000000"), spaceAfter=6,
+            alignment=0, textColor=colors.HexColor("#000000"), spaceAfter=6, splitLongWords=1,
         )
         style_body_bold = ParagraphStyle(
             "TplBodyBold", fontName=FONT_BODY_BOLD, fontSize=11.0, leading=14.0,
             alignment=0, textColor=colors.HexColor("#000000"), spaceBefore=6, spaceAfter=3,
-            keepWithNext=True,
+            keepWithNext=True, splitLongWords=1,
         )
         style_tbl_hdr = ParagraphStyle(
             "TplTblHdr", fontName=FONT_SANS_BOLD, fontSize=10.0, leading=12.5,
-            alignment=1, textColor=colors.HexColor("#000000"),
+            alignment=1, textColor=colors.HexColor("#000000"), splitLongWords=1,
         )
         style_tbl_cell = ParagraphStyle(
             "TplTblCell", fontName=FONT_SANS, fontSize=9.5, leading=12.0,
-            alignment=0, textColor=colors.HexColor("#000000"),
+            alignment=0, textColor=colors.HexColor("#000000"), splitLongWords=1,
         )
         style_tbl_cell_center = ParagraphStyle(
             "TplTblCellCenter", fontName=FONT_SANS, fontSize=9.5, leading=12.0,
-            alignment=1, textColor=colors.HexColor("#000000"),
+            alignment=1, textColor=colors.HexColor("#000000"), splitLongWords=1,
         )
         style_code = ParagraphStyle(
             "TplCode", fontName="Courier", fontSize=8.5, leading=11.0,
             alignment=0, textColor=colors.HexColor("#000000"),
             backColor=colors.HexColor("#F1F5F9"), leftIndent=6, rightIndent=6,
-            spaceBefore=2, spaceAfter=4,
+            spaceBefore=2, spaceAfter=4, splitLongWords=1,
         )
         style_banner = ParagraphStyle(
             "TplBanner", fontName=FONT_BODY_BOLD, fontSize=13.0, leading=16.0,
-            alignment=1, textColor=colors.HexColor("#000000"),
+            alignment=1, textColor=colors.HexColor("#000000"), splitLongWords=1,
         )
 
         story: List[Any] = []
@@ -218,11 +285,11 @@ class ReportRenderer:
         # =====================================================================
         story.append(Spacer(1, 22 * mm))
         story.append(Paragraph("Report Pentest", style_title))
-        story.append(Paragraph(xml_escape(context.project_name or "Not provided"), style_app_name))
+        story.append(Paragraph(escape_pdf_text(context.project_name, max_len=250, default="Not provided"), style_app_name))
 
-        # Configurable logo from env path or request (never a hard-coded brand)
-        logo_candidate = (context.logo_path or os.getenv("PENTESA_REPORT_LOGO_PATH") or "").strip()
-        if logo_candidate and os.path.isfile(logo_candidate):
+        # Gate 6 H3: Only server-configured, validated logo path is permitted (never user-supplied URLs/paths)
+        logo_candidate = _resolve_validated_logo_path()
+        if logo_candidate:
             try:
                 img = Image(logo_candidate, width=70 * mm, height=26 * mm, kind="proportional")
                 img.hAlign = "CENTER"
@@ -235,17 +302,17 @@ class ReportRenderer:
             story.append(Spacer(1, 14 * mm))
 
         story.append(Paragraph("Pentester:", style_pentester_lbl))
-        pentester_display = (context.pentester or "").strip() or "Not provided"
-        story.append(Paragraph(xml_escape(pentester_display), style_pentester_name))
+        story.append(Paragraph(escape_pdf_text(context.pentester, max_len=200, default="Not provided"), style_pentester_name))
         story.append(Spacer(1, 12 * mm))
 
         # Table 1: Pentest / Retest Completion Date (60.0 mm + 99.2 mm = 159.2 mm)
-        pentest_date = (context.end_date or "").strip() or "-"
-        retest_date = (context.retest_date or "").strip() or "-"
         dates_table = Table(
             [
                 [Paragraph("Pentest Completion Date", style_tbl_hdr), Paragraph("Retest Completion Date", style_tbl_hdr)],
-                [Paragraph(xml_escape(pentest_date), style_tbl_cell_center), Paragraph(xml_escape(retest_date), style_tbl_cell_center)],
+                [
+                    Paragraph(escape_pdf_text(context.end_date, max_len=64, default="-"), style_tbl_cell_center),
+                    Paragraph(escape_pdf_text(context.retest_date, max_len=64, default="-"), style_tbl_cell_center),
+                ],
             ],
             colWidths=[60.0 * mm, 99.2 * mm],
         )
@@ -263,18 +330,24 @@ class ReportRenderer:
         # PAGE 2+: APPLICATION DESCRIPTION, PURPOSE, SCOPE, SUMMARY, SIGN-OFF
         # =====================================================================
         story.append(Paragraph("Application Description:", style_h1))
-        app_desc = (context.application_description or "").strip() or "Not provided"
-        story.append(Paragraph(xml_escape(app_desc), style_body))
+        story.append(Paragraph(escape_pdf_text(context.application_description, max_len=4000, default="Not provided"), style_body))
 
         story.append(Paragraph("Application Purpose:", style_h1))
-        app_purpose = (context.application_purpose or "").strip() or "Not provided"
-        story.append(Paragraph(xml_escape(app_purpose), style_body))
+        story.append(Paragraph(escape_pdf_text(context.application_purpose, max_len=4000, default="Not provided"), style_body))
 
         story.append(Paragraph("Scope of Work", style_h1))
-        scope_targets = ", ".join(context.target_scope) if context.target_scope else "Not provided"
-        story.append(Paragraph(f"<b>Authorized Targets:</b> {xml_escape(scope_targets)}", style_body))
+        bounded_targets = [
+            (t[:300] + " ...[truncated]") if len(t) > 300 else t
+            for t in (context.target_scope or [])[:MAX_SCOPE_ITEMS]
+        ]
+        scope_targets = ", ".join(bounded_targets) if bounded_targets else "Not provided"
+        story.append(Paragraph(f"<b>Authorized Targets:</b> {escape_pdf_text(scope_targets, max_len=3000, default='Not provided')}", style_body))
         if context.excluded_scope:
-            story.append(Paragraph(f"<b>Excluded Scope:</b> {xml_escape(', '.join(context.excluded_scope))}", style_body))
+            bounded_excl = [
+                (e[:300] + " ...[truncated]") if len(e) > 300 else e
+                for e in context.excluded_scope[:MAX_SCOPE_ITEMS]
+            ]
+            story.append(Paragraph(f"<b>Excluded Scope:</b> {escape_pdf_text(', '.join(bounded_excl), max_len=2000)}", style_body))
         story.append(Paragraph(
             f"Coverage and limitations: Assessment results are bounded strictly to the authorized targets above "
             f"and the executed OWASP WSTG v4.2 test modules ({context.coverage_score:.1f}% catalog coverage); "
@@ -289,7 +362,7 @@ class ReportRenderer:
 
         # Summary Table (Confirmed findings only; cols 15 + 76 + 26.8 + 20.7 + 20.7 = 159.2 mm)
         story.append(Paragraph("Summary:", style_h1))
-        sorted_findings = _sort_findings(list(context.findings or []))
+        sorted_findings = _sort_findings(list(context.findings or []))[:MAX_FINDINGS_IN_REPORT]
 
         summary_rows: List[List[Any]] = [[
             Paragraph("No", style_tbl_hdr),
@@ -324,14 +397,14 @@ class ReportRenderer:
                 bg_hex, fg_hex = SEVERITY_PALETTE.get(sev_norm, ("#EDEDED", "#000000"))
                 sev_style = ParagraphStyle(
                     f"SevCell{idx}", fontName=FONT_SANS_BOLD, fontSize=9.5, leading=12.0,
-                    alignment=1, textColor=colors.HexColor(fg_hex),
+                    alignment=1, textColor=colors.HexColor(fg_hex), splitLongWords=1,
                 )
                 summary_rows.append([
                     Paragraph(str(idx), style_tbl_cell_center),
-                    Paragraph(xml_escape(item.title), style_tbl_cell),
-                    Paragraph(xml_escape(sev_norm), sev_style),
-                    Paragraph(xml_escape(_format_detection_method(item.detection_source)), style_tbl_cell_center),
-                    Paragraph(xml_escape(item.status or "Confirmed"), style_tbl_cell_center),
+                    Paragraph(escape_pdf_text(item.title, max_len=300, default="Untitled"), style_tbl_cell),
+                    Paragraph(escape_pdf_text(sev_norm, max_len=32), sev_style),
+                    Paragraph(escape_pdf_text(_format_detection_method(item.detection_source), max_len=32), style_tbl_cell_center),
+                    Paragraph(escape_pdf_text(item.status or "Confirmed", max_len=32), style_tbl_cell_center),
                 ])
                 summary_style_cmds.append(("BACKGROUND", (2, idx), (2, idx), colors.HexColor(bg_hex)))
 
@@ -345,7 +418,7 @@ class ReportRenderer:
         story.append(Spacer(1, 8 * mm))
 
         # Sign-Off Approval Table (30 + 60 + 42 + 27.2 = 159.2 mm; blank TTD; never template staff defaults)
-        company_val = (context.company or "").strip() or "-"
+        company_escaped = escape_pdf_text(context.company, max_len=200, default="-")
         signoff_rows = [
             [
                 Paragraph("Role", style_tbl_hdr),
@@ -355,26 +428,26 @@ class ReportRenderer:
             ],
             [
                 Paragraph("Pentester", style_tbl_cell),
-                Paragraph(xml_escape(company_val), style_tbl_cell),
-                Paragraph(xml_escape((context.pentester or "").strip() or "-"), style_tbl_cell),
+                Paragraph(company_escaped, style_tbl_cell),
+                Paragraph(escape_pdf_text(context.pentester, max_len=200, default="-"), style_tbl_cell),
                 Paragraph("", style_tbl_cell_center),
             ],
             [
                 Paragraph("Reviewer 1", style_tbl_cell),
-                Paragraph(xml_escape(company_val), style_tbl_cell),
-                Paragraph(xml_escape((context.reviewer_1 or "").strip() or "-"), style_tbl_cell),
+                Paragraph(company_escaped, style_tbl_cell),
+                Paragraph(escape_pdf_text(context.reviewer_1, max_len=200, default="-"), style_tbl_cell),
                 Paragraph("", style_tbl_cell_center),
             ],
             [
                 Paragraph("PIC/PM", style_tbl_cell),
-                Paragraph(xml_escape(company_val), style_tbl_cell),
-                Paragraph(xml_escape((context.pic_pm or "").strip() or "-"), style_tbl_cell),
+                Paragraph(company_escaped, style_tbl_cell),
+                Paragraph(escape_pdf_text(context.pic_pm, max_len=200, default="-"), style_tbl_cell),
                 Paragraph("", style_tbl_cell_center),
             ],
             [
                 Paragraph("Reviewer 2", style_tbl_cell),
-                Paragraph(xml_escape(company_val), style_tbl_cell),
-                Paragraph(xml_escape((context.reviewer_2 or "").strip() or "-"), style_tbl_cell),
+                Paragraph(company_escaped, style_tbl_cell),
+                Paragraph(escape_pdf_text(context.reviewer_2, max_len=200, default="-"), style_tbl_cell),
                 Paragraph("", style_tbl_cell_center),
             ],
         ]
@@ -417,30 +490,30 @@ class ReportRenderer:
 
                 block: List[Any] = [
                     Paragraph(
-                        f"{idx}. {xml_escape(item.title)} {xml_escape(cvss_label)} Description:",
+                        f"{idx}. {escape_pdf_text(item.title, max_len=300, default='Untitled')} {escape_pdf_text(cvss_label, max_len=200)} Description:",
                         style_body_bold,
                     ),
-                    Paragraph(xml_escape(redact_raw_stream(item.description or "Not provided")), style_body),
+                    Paragraph(escape_pdf_text(redact_raw_stream(item.description or ""), max_len=4000, default="Not provided"), style_body),
                     Paragraph("The affected URL endpoints are:", style_body_bold),
                 ]
 
                 param_part = f" ({item.affected_parameter})" if item.affected_parameter else ""
                 occ_count = int(getattr(item, "occurrence_count", 1) or 1)
                 ep_line = f"{item.http_method} {item.endpoint_url}{param_part} [occurrences: {occ_count}]"
-                block.append(Paragraph(xml_escape(redact_raw_stream(ep_line)), style_body))
+                block.append(Paragraph(escape_pdf_text(redact_raw_stream(ep_line), max_len=500), style_body))
 
                 static_impact, static_refs = _lookup_static_impact_and_refs(item.cwe_id, item.wstg_id)
                 block.append(Paragraph("Impact:", style_body_bold))
-                block.append(Paragraph(xml_escape(static_impact), style_body))
+                block.append(Paragraph(escape_pdf_text(static_impact, max_len=4000, default="Not provided"), style_body))
 
                 block.append(Paragraph("Mitigation:", style_body_bold))
                 mitigation_text = redact_raw_stream(item.remediation_guidance) if item.remediation_guidance else "Not provided"
-                block.append(Paragraph(xml_escape(mitigation_text), style_body))
+                block.append(Paragraph(escape_pdf_text(mitigation_text, max_len=4000, default="Not provided"), style_body))
 
                 block.append(Paragraph("Reference:", style_body_bold))
                 if static_refs:
                     for ref_url in static_refs:
-                        block.append(Paragraph(xml_escape(ref_url), style_body))
+                        block.append(Paragraph(escape_pdf_text(ref_url, max_len=500), style_body))
                 else:
                     block.append(Paragraph("Not provided", style_body))
 
@@ -448,15 +521,14 @@ class ReportRenderer:
                 if item.reproduction_curl:
                     redacted_curl = redact_raw_stream(item.reproduction_curl)
                     block.append(Paragraph("1. Execute the following redacted reproduction command against the authorized target:", style_body))
-                    block.append(Paragraph(xml_escape(redacted_curl), style_code))
+                    block.append(Paragraph(escape_pdf_text(redacted_curl, max_len=4000), style_code))
                     block.append(Paragraph("2. Observe the empirical vulnerability indicator in the HTTP response.", style_body))
                 else:
                     block.append(Paragraph("1. Not provided", style_body))
 
                 block.append(Spacer(1, 5 * mm))
-                story.append(KeepTogether(block[:4]))
-                for tail_elem in block[4:]:
-                    story.append(tail_elem)
+                for elem in block:
+                    story.append(elem)
 
         # =====================================================================
         # OPTIONAL UNVERIFIED CANDIDATES PAGE (ONLY WHEN CANDIDATES EXIST)
@@ -469,13 +541,13 @@ class ReportRenderer:
                 "confirmed. They are excluded from the Confirmed Findings Summary above and require manual review.",
                 style_body,
             ))
-            for idx, cand in enumerate(context.candidate_findings, 1):
+            for idx, cand in enumerate(context.candidate_findings[:MAX_CANDIDATES_IN_REPORT], 1):
                 c_ep = f"{cand.http_method} {cand.endpoint_url}"
                 story.append(Paragraph(
-                    f"{idx}. {xml_escape(cand.title)} — Status: {xml_escape(cand.status)} ({xml_escape(c_ep)})",
+                    f"{idx}. {escape_pdf_text(cand.title, max_len=300, default='Untitled')} — Status: {escape_pdf_text(cand.status, max_len=32)} ({escape_pdf_text(c_ep, max_len=500)})",
                     style_body_bold,
                 ))
-                story.append(Paragraph(xml_escape(redact_raw_stream(cand.description or "Not provided")), style_body))
+                story.append(Paragraph(escape_pdf_text(redact_raw_stream(cand.description or ""), max_len=2000, default="Not provided"), style_body))
 
         doc.build(story, onFirstPage=_draw_page_header, onLaterPages=_draw_page_header)
 

@@ -15,9 +15,9 @@ GENERIC_AUTH_HEADER_REGEX = re.compile(
     re.IGNORECASE
 )
 
-# Canary tokens & markers
+# Canary tokens & markers (word-boundary anchored to prevent O(N^2) backtracking on long alphanumeric runs)
 CANARY_TOKEN_REGEX = re.compile(
-    r"(?:PENTESA_[A-Za-z0-9_]*CANARY[A-Za-z0-9_]*|CANARY_[A-Za-z0-9_]{6,}|[A-Za-z0-9_\-]*canary_secret[A-Za-z0-9_\-]*)",
+    r"\b(?:PENTESA_[A-Za-z0-9_]*CANARY[A-Za-z0-9_]*|CANARY_[A-Za-z0-9_]{6,}|[A-Za-z0-9_\-]*canary_secret[A-Za-z0-9_\-]*)\b",
     re.IGNORECASE
 )
 

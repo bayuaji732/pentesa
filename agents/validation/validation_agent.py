@@ -5,9 +5,10 @@ Executes deterministic reproduction harnesses to confirm genuine security defect
 
 import asyncio
 import json
+import re
 import time
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,13 +21,122 @@ from services.execution_engine.planner import sync_wstg_instance_for_finding
 from services.orchestrator.state import PentestWorkflowState
 
 
+def _extract_attacker_ssrf_targets(request_url: Optional[str]) -> list[tuple[str, Optional[str]]]:
+    """Extract attacker-supplied (host, port) pairs embedded in query parameters of a probe URL."""
+    if not request_url:
+        return []
+    targets: list[tuple[str, Optional[str]]] = []
+    parsed_req = urlparse(request_url)
+    qs = parse_qs(parsed_req.query, keep_blank_values=False)
+    for values in qs.values():
+        for raw_val in values:
+            val = unquote(raw_val).strip()
+            if "://" in val:
+                p = urlparse(val)
+                if p.hostname:
+                    host = p.hostname.lower()
+                    port = str(p.port) if p.port is not None else None
+                    targets.append((host, port))
+            else:
+                # Match bare host:port patterns (e.g., 127.0.0.1:9099 or internal.svc:8080)
+                m = re.match(r"^([a-zA-Z0-9.-]+\.[a-zA-Z0-9-]+|localhost|\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})(?:/.*)?$", val)
+                if m:
+                    targets.append((m.group(1).lower(), m.group(2)))
+    return targets
+
+
+_CMDI_REGEX_PATTERNS = (
+    re.compile(r"\b(?:sh|bash|dash|zsh|ash):\s*(?:line\s*)?\d+:", re.IGNORECASE),
+    re.compile(r"\buid=\d+[^\n]*\bgid=\d+\b", re.IGNORECASE),
+    re.compile(r"the term [^\n]+ is not recognized as the name of a cmdlet", re.IGNORECASE),
+)
+
+_CMDI_LITERAL_MARKERS = (
+    "/bin/sh",
+    "/bin/bash",
+    "/bin/dash",
+    "/bin/zsh",
+    "command not found",
+    "cannot execute",
+    "cmd.exe",
+    "is not recognized as an internal or external command",
+    "operable program or batch file",
+    "the system cannot find the path specified",
+    "root:x:0:0:",
+    "nt authority\\system",
+)
+
+_SQLI_REGEX_PATTERNS = (
+    re.compile(r"\bora-\d{4,5}\b", re.IGNORECASE),
+    re.compile(r"near\s+(?:\\?[\"']|&quot;)[^\"'\n]{0,60}(?:\\?[\"']|&quot;)\s*:\s*syntax error", re.IGNORECASE),
+    re.compile(r"sqlstate\[\w+\]", re.IGNORECASE),
+)
+
+_SQLI_LITERAL_MARKERS = (
+    "sql error",
+    "sql syntax",
+    "you have an error in your sql syntax",
+    "syntax error at or near",
+    "unterminated quoted string at or near",
+    "sqlite3",
+    "sqlite_error",
+    "sqliteexception",
+    "unrecognized token",
+    "psycopg2",
+    "postgresql",
+    "pg_query",
+    "mysql_fetch",
+    "mysqli_",
+    "mariadb",
+    "quoted string not properly terminated",
+    "microsoft ole db",
+    "odbc sql server",
+    "odbc driver",
+    "jdbc driver",
+    "unclosed quotation mark",
+    "sqlstate",
+)
+
+_SSRF_NETWORK_ERROR_MARKERS = (
+    "connection refused",
+    "name or service not known",
+    "failed to establish",
+    "getaddrinfo",
+    "network is unreachable",
+    "no route to host",
+    "timed out",
+    "connection error",
+    "could not resolve",
+    "no such host",
+    "dial tcp",
+    "econnrefused",
+    "enotfound",
+    "connecterror",
+    "connection reset",
+    "invalid url",
+    "malformed url",
+    "unsupported protocol",
+)
+
+_SSRF_CONTROLLED_CONTENT_MARKERS = (
+    "canary_ok",
+    "pentesa_ssrf_canary",
+    "ami-id",
+    "instance-id",
+    "latest/meta-data",
+    "computemetadata",
+    "iam/security-credentials",
+)
+
+
 def evaluate_reproduction_signature(
     cwe_id: Optional[str],
     title: str,
     status_code: Optional[int],
     response_body: str,
     response_headers: dict,
-    repro_error: Optional[str] = None
+    repro_error: Optional[str] = None,
+    request_url: Optional[str] = None,
 ) -> tuple[bool, str]:
     """
     Evaluates whether empirical reproduction succeeded according to the per-class signature table.
@@ -41,34 +151,37 @@ def evaluate_reproduction_signature(
 
     # Strict Failure Set: 404 on an endpoint that must exist never promotes (including headers on 404)
     if status_code == 404:
-        return False, f"Reproduction probe encountered failure set HTTP 404 (endpoint not found)"
+        return False, "Reproduction probe encountered failure set HTTP 404 (endpoint not found)"
 
     cwe = (cwe_id or "").upper().strip()
     title_low = (title or "").lower()
     body_low = (response_body or "").lower()
 
     # Class: Server-Side Request Forgery (SSRF / CWE-918)
-    # Allows HTTP 500, 502, 504 ONLY when response contains explicit evidence of outbound fetch attempt
-    # Bare 502/503/504 without outbound fetch evidence is strictly rejected.
+    # Requires evidence that an attacker-supplied host/port was used (error text naming it, or controlled-target content).
+    # Bare 502/503/504 or bare 200 without attacker host/port or controlled-target proof is strictly rejected.
     is_ssrf = (
         cwe == "CWE-918"
-        or "ssrf" in title_low
-        or "server-side request forgery" in title_low
-        or "/ssrf/fetch" in title_low
+        or (not cwe and ("ssrf" in title_low or "server-side request forgery" in title_low))
     )
     if is_ssrf:
+        attacker_targets = _extract_attacker_ssrf_targets(request_url)
+        if not attacker_targets:
+            return False, "SSRF promotion requires an attacker-supplied host/port in the probe request URL"
+
+        host_referenced = any(
+            (f"{h}:{p}" in body_low if p else False) or (h in body_low)
+            for h, p in attacker_targets
+        )
         if status_code in (200, 201, 206):
-            return True, f"SSRF outbound fetch succeeded (HTTP {status_code})"
+            if host_referenced or any(m in body_low for m in _SSRF_CONTROLLED_CONTENT_MARKERS):
+                return True, f"SSRF outbound fetch succeeded with target/host evidence (HTTP {status_code})"
+            return False, f"SSRF HTTP {status_code} lacked attacker host/port or controlled-target content"
         if status_code in (500, 502, 504):
-            ssrf_error_markers = (
-                "connection refused", "unknown url type", "name or service not known",
-                "failed to establish a connection", "getaddrinfo failed", "ssrf request failed",
-                "network is unreachable", "no route to host", "operation timed out",
-                "connection error", "canary", "sensor", "9099", "127.0.0.1"
-            )
-            if any(marker in body_low for marker in ssrf_error_markers):
-                return True, f"SSRF outbound fetch execution evidence matched in body (HTTP {status_code})"
-            return False, f"SSRF bare HTTP {status_code} without outbound fetch evidence does not promote"
+            has_net_err = any(marker in body_low for marker in _SSRF_NETWORK_ERROR_MARKERS)
+            if has_net_err and host_referenced:
+                return True, f"SSRF outbound fetch error naming attacker-supplied host/port matched (HTTP {status_code})"
+            return False, f"SSRF HTTP {status_code} lacked network error referencing attacker-supplied host/port"
         return False, f"SSRF reproduction HTTP {status_code} does not match class signature"
 
     # Strict Failure Set for all other classes: 502/503/504 never promotes
@@ -76,41 +189,23 @@ def evaluate_reproduction_signature(
         return False, f"Reproduction probe encountered failure set HTTP {status_code}"
 
     # Class: Command Injection (CMDi / CWE-78)
-    # Shell error markers prove payload reached a shell; HTTP 200/500 valid
+    # Generic POSIX sh/bash and Windows cmd/PowerShell markers; HTTP 200/201/500 valid
     is_cmdi = (
         cwe == "CWE-78"
-        or "cmdi" in title_low
-        or "command injection" in title_low
-        or "/cmd/ping" in title_low
-        or "/cmd/" in title_low
-    )
-    cmdi_markers = (
-        "/bin/sh", "/bin/bash", "sh: 1:", "sh: line", "bash: line",
-        "syntax error: unterminated", "syntax error:", "command not found",
-        "cmd.exe", "cannot execute", "ping: ", "usage: ping"
+        or (not cwe and ("cmdi" in title_low or "command injection" in title_low))
     )
     if is_cmdi:
-        if status_code in (200, 201, 500) and any(m in body_low for m in cmdi_markers):
-            return True, f"Command injection shell error/execution marker matched in body (HTTP {status_code})"
-        if status_code in (200, 201) and any(m in body_low for m in ("uid=", "gid=", "root:")):
-            return True, f"Command injection execution output matched in body (HTTP {status_code})"
+        if status_code in (200, 201, 500):
+            if any(m in body_low for m in _CMDI_LITERAL_MARKERS) or any(rx.search(response_body or "") for rx in _CMDI_REGEX_PATTERNS):
+                return True, f"Command injection generic shell error/execution marker matched in body (HTTP {status_code})"
         return False, f"Command injection shell signature not observed in body (HTTP {status_code})"
 
     # Class: SQL Injection (SQLi / CWE-89)
-    # Database error signature in body; HTTP 500 is explicitly valid
-    if cwe == "CWE-89" or "sqli" in title_low or "sql injection" in title_low or "sql" in title_low:
-        # Cross-check: If candidate on /cmd/ping returned shell error, route to CMDi evaluation
-        if any(m in body_low for m in cmdi_markers):
-            return True, f"Command injection shell error marker matched on /cmd/ endpoint (HTTP {status_code})"
-        sql_error_signatures = (
-            "syntax error", "sql syntax", "sqlite3", "sqlite_error",
-            "psycopg2", "postgresql", "pg_", "mysql", "mariadb",
-            "ora-", "oracle", "microsoft ole db", "odbc", "jdbc",
-            "unclosed quotation mark", "driver", "sqlstate"
-        )
-        if any(sig in body_low for sig in sql_error_signatures):
+    # Generic multi-DBMS error signature in body; HTTP 500 is explicitly valid
+    if cwe == "CWE-89" or (not cwe and ("sqli" in title_low or "sql injection" in title_low)):
+        if any(sig in body_low for sig in _SQLI_LITERAL_MARKERS) or any(rx.search(response_body or "") for rx in _SQLI_REGEX_PATTERNS):
             return True, f"SQL database error signature matched in body (HTTP {status_code})"
-        if status_code in (200, 201) and ("database error" in body_low or "syntax error" in body_low):
+        if status_code in (200, 201) and "database error" in body_low:
             return True, f"SQL injection indicator matched (HTTP {status_code})"
         return False, f"SQL injection database error signature not observed in body (HTTP {status_code})"
 
@@ -263,6 +358,7 @@ class ValidationAgent(BaseAgent):
                 response_body=repro_body,
                 response_headers=repro_headers,
                 repro_error=live_repro_error,
+                request_url=matched_at,
             )
 
             # 4. LLM Evaluation & Reproduction Reasoning WITH actual observed evidence

@@ -1,0 +1,105 @@
+{
+  "project_id": "8a3f1186-996e-4569-b0c5-e34a57072828",
+  "workflow_status": "COMPLETED",
+  "runtime_seconds": 114.5,
+  "endpoints_seeded": 30,
+  "endpoints_discovered": 30,
+  "candidates_count": 6,
+  "confirmed_count": 3,
+  "false_positives_count": 3,
+  "total_prompt_tokens": 4474,
+  "total_completion_tokens": 6848,
+  "total_tokens": 11322,
+  "total_cost_usd": 0.079667,
+  "canary_hits": 0,
+  "agent_executions": [
+    {
+      "agent_id": "AGT-01",
+      "agent_name": "Project Planning Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 140,
+      "completion_tokens": 1675,
+      "total_tokens": 1815,
+      "cost_usd": 0.0171
+    },
+    {
+      "agent_id": "AGT-03",
+      "agent_name": "Reconnaissance & Surface Mapping Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 134,
+      "completion_tokens": 218,
+      "total_tokens": 352,
+      "cost_usd": 0.002515
+    },
+    {
+      "agent_id": "AGT-05",
+      "agent_name": "WSTG Assessment Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 109,
+      "completion_tokens": 1914,
+      "total_tokens": 2023,
+      "cost_usd": 0.019412
+    },
+    {
+      "agent_id": "AGT-09",
+      "agent_name": "Vulnerability Detection Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 93,
+      "completion_tokens": 1012,
+      "total_tokens": 1105,
+      "cost_usd": 0.010353
+    },
+    {
+      "agent_id": "AGT-07",
+      "agent_name": "Authorization Testing Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 98,
+      "completion_tokens": 256,
+      "total_tokens": 354,
+      "cost_usd": 0.002805
+    },
+    {
+      "agent_id": "AGT-11",
+      "agent_name": "Vulnerability Validation & Quality Control Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 3575,
+      "completion_tokens": 273,
+      "total_tokens": 3848,
+      "cost_usd": 0.011669
+    },
+    {
+      "agent_id": "AGT-15",
+      "agent_name": "PTES Reporting Agent",
+      "status": "COMPLETED",
+      "prompt_tokens": 325,
+      "completion_tokens": 1500,
+      "total_tokens": 1825,
+      "cost_usd": 0.015813
+    }
+  ],
+  "candidates": [],
+  "confirmed_findings": [
+    {
+      "title": "SQL Injection in 'q' Parameter (/sqli/search)",
+      "cwe_id": "CWE-89",
+      "severity": "Critical",
+      "status": "Confirmed",
+      "parameter": "q"
+    },
+    {
+      "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)",
+      "cwe_id": "CWE-79",
+      "severity": "Medium",
+      "status": "Confirmed",
+      "parameter": "name"
+    },
+    {
+      "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)",
+      "cwe_id": "CWE-79",
+      "severity": "Medium",
+      "status": "Confirmed",
+      "parameter": "name"
+    }
+  ],
+  "false_positives": []
+}

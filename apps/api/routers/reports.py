@@ -40,7 +40,7 @@ async def generate_project_report(
     current_user: User = Depends(get_current_user)
 ):
     """Compile and publish formal Penetration Testing Execution Standard (PTES) report in PDF or HTML."""
-    await verify_project_access(project_id, current_user, session)
+    await verify_project_access(project_id, current_user, session, min_role="TESTER")
     service = ReportingService(session)
 
     ip_address = request.client.host if request.client else None
@@ -175,7 +175,7 @@ async def delete_report(
     service = ReportingService(session)
     try:
         report = await service.get_report(report_id)
-        await verify_project_access(report.project_id, current_user, session)
+        await verify_project_access(report.project_id, current_user, session, min_role="LEAD")
 
         ip_address = request.client.host if request.client else None
         user_agent = request.headers.get("user-agent")

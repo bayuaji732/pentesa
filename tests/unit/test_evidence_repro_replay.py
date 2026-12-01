@@ -131,3 +131,138 @@ async def test_safe_request_tracks_redirect_chain():
         assert resp.redirect_chain[0]["status_code"] == 302
         assert resp.redirect_chain[1]["status_code"] == 301
         assert getattr(resp, "final_url") == "http://test-server/final"
+
+
+@pytest.mark.asyncio
+async def test_safe_request_per_hop_scope_blocks_out_of_scope_redirect(db_session, test_project):
+    """G8: Per-hop scope enforcement blocks out-of-scope redirect hops without following them."""
+    from database.models.scope import ScopeRule
+
+    rule = ScopeRule(
+        project_id=test_project.id,
+        rule_type="EXACT_DOMAIN",
+        target_type="IN_SCOPE",
+        pattern="in-scope.lab",
+        protocol="http",
+    )
+    db_session.add(rule)
+    await db_session.commit()
+
+    visited = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        visited.append(str(request.url))
+        if str(request.url) == "http://in-scope.lab/start":
+            return httpx.Response(302, headers={"Location": "http://evil-external.example/steal?token=secret123"})
+        return httpx.Response(200, text="SHOULD NOT REACH")
+
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(transport=transport) as client:
+        resp, note = await safe_request(
+            client=client,
+            method="GET",
+            url="http://in-scope.lab/start",
+            project=test_project,
+            rules=[rule],
+            session=db_session,
+            follow_redirects=True,
+            resolve_dns=False,
+        )
+        assert resp.status_code == 302
+        assert note is not None and "out of scope" in note.lower()
+        assert visited == ["http://in-scope.lab/start"]
+        assert hasattr(resp, "redirect_chain")
+        assert getattr(resp, "final_url") == "http://in-scope.lab/start"
+
+
+@pytest.mark.asyncio
+async def test_stored_redirect_chain_and_location_urls_redacted(client, admin_token, test_project, db_session):
+    """G8: Stored redirect_chain, original_request_url, final_destination_url, and Location URLs pass through redactor."""
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    payload = {
+        "title": "Open Redirect with Token in Query",
+        "description": "Redirect leaks token in query string",
+        "severity": "Medium",
+        "cwe_id": "CWE-601",
+        "raw_request": "GET /redir?token=SECRET_QUERY_TOKEN_111 HTTP/1.1\r\nHost: in-scope.lab\r\n\r\n",
+        "raw_response": "HTTP/1.1 302 Found\r\nLocation: http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333\r\n\r\n",
+        "original_request_url": "http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111",
+        "redirect_chain": [
+            {
+                "hop": 1,
+                "status_code": 302,
+                "url": "http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111",
+                "location": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+                "next_url": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+            }
+        ],
+        "expected_status_code": 302,
+        "final_destination_url": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+    }
+    resp = await client.post(f"/api/v1/projects/{test_project.id}/findings", json=payload, headers=headers)
+    assert resp.status_code == 201
+    fid = uuid.UUID(resp.json()["id"])
+
+    ev = (await db_session.execute(select(FindingEvidence).where(FindingEvidence.finding_id == fid))).scalar_one()
+    serialized = f"{ev.original_request_url} {ev.final_destination_url} {ev.redirect_chain}"
+    assert "SECRET_QUERY_TOKEN_111" not in serialized
+    assert "SECRET_LOC_TOKEN_222" not in serialized
+    assert "SECRET_KEY_333" not in serialized
+    assert "[REDACTED]" in (ev.original_request_url or "")
+    assert "[REDACTED]" in (ev.final_destination_url or "")
+    assert "[REDACTED]" in str(ev.redirect_chain)
+
+
+@pytest.mark.asyncio
+async def test_retest_replay_never_rewrites_target(db_session, test_project):
+    """G8: Empirical retest replay always targets original_request_url, never rewriting to redirect destination."""
+    from database.models.scope import ScopeRule
+    from packages.schemas.finding import FindingRetestRequest
+
+    rule = ScopeRule(
+        project_id=test_project.id,
+        rule_type="EXACT_DOMAIN",
+        target_type="IN_SCOPE",
+        pattern="in-scope.lab",
+        protocol="http",
+    )
+    db_session.add(rule)
+
+    finding = Finding(
+        project_id=test_project.id,
+        title="Redirect Target Replay Check",
+        description="Check replay target",
+        severity="Low",
+        cwe_id="CWE-693",
+        status="Confirmed",
+        detection_source="manual",
+    )
+    db_session.add(finding)
+    await db_session.flush()
+
+    ev = FindingEvidence(
+        finding_id=finding.id,
+        raw_request="GET /start HTTP/1.1\r\nHost: in-scope.lab\r\n\r\n",
+        raw_response="HTTP/1.1 302 Found\r\nLocation: http://in-scope.lab/login\r\n\r\n",
+        reproduction_curl="curl -i -s 'http://in-scope.lab/start'",
+        request_hash_sha256="h1",
+        response_hash_sha256="h2",
+        original_request_url="http://in-scope.lab/start",
+        redirect_chain=[{"status_code": 302, "url": "http://in-scope.lab/start", "location": "http://in-scope.lab/login"}],
+        expected_status_code=200,
+        final_destination_url="http://in-scope.lab/login",
+    )
+    db_session.add(ev)
+    await db_session.commit()
+
+    requested_urls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested_urls.append(str(request.url))
+        if str(request.url) == "http://in-scope.lab/start":
+            return httpx.Response(302, headers={"Location": "http://in-scope.lab/login"})
+        return httpx.Response(200, text="Login page")
+
+    svc = FindingService(db_session, http_transport=httpx.MockTransport(handler))
+    await svc.retest_finding(finding.id, test_project.id, FindingRetestRequest())
+    assert requested_urls[0] == "http://in-scope.lab/start"

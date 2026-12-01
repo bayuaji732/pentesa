@@ -1,9 +1,11 @@
 # ADR-009: CVSS v4.0 Vulnerability Scoring Engine & Vector Architecture
 
-> **Status:** PROPOSED (Specification Phase — Pending User Approval)  
-> **Date:** 2026-11-26  
+> **Status:** ACCEPTED  
+> **Date:** 2026-11-26 (Updated 2026-12-01 for Gate 5)  
 > **Auditors / Authors:** Principal Software Architect, Senior Security QA Engineer  
 > **Target Wave:** Phase 9 Wave 1b (`DEFECT-FIND-03`) & Wave 1c  
+
+**Decision:** **Adopt FIRST CVSS v4.0 as Pentesa's vulnerability scoring standard using the Red Hat Product Security-maintained `cvss` Python library (`v3.6`, `LGPLv3+`), deterministic CWE-to-CVSS v4.0 baseline vectors (`packages/common/cvss_vectors.json`) with `"Not rated"` for unknown CWEs, and `ESTIMATED`/`REVIEWED` provenance tracking.**
 
 ---
 
@@ -53,7 +55,7 @@ Automated probers and AI validation agents cannot reliably synthesize full multi
 | **CWE-89** | SQL Injection | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` | **9.3** | **Critical** |
 | **CWE-78** | OS Command Injection | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` | **10.0** | **Critical** |
 | **CWE-22** | Path Traversal / LFI | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N` | **8.7** | **High** |
-| **CWE-918**| Server-Side Request Forgery | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N` | **8.7** | **High** |
+| **CWE-918**| Server-Side Request Forgery | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N` | **9.2** | **Critical** |
 | **CWE-639**| Insecure Direct Object Reference (IDOR) | `CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N` | **7.1** | **High** |
 | **CWE-862**| Missing Authorization | `CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N` | **7.1** | **High** |
 | **CWE-79** | Reflected Cross-Site Scripting | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N` | **5.1** | **Medium** |
@@ -72,13 +74,13 @@ To satisfy audit transparency and prevent automated vectors from being mistaken 
        ▼
 [Automated CWE Lookup] ──► cvss_score & cvss_vector calculated
                            cvss_source = "ESTIMATED"
-                           Rendered in UI & PDF as: "[Score: 9.3 HIGH - ESTIMATED]"
+                           Rendered in UI & PDF as: "[Score: 9.3 CRITICAL - ESTIMATED]"
        │
        ▼ (Human Lead Tester Review via API / UI)
 [Lead / Admin Calibration] ──► cvss_vector adjusted / confirmed
                               cvss_source = "REVIEWED"
                               reviewed_by = user.id, reviewed_at = timestamp
-                              Rendered in UI & PDF as: "[Score: 9.3 HIGH - REVIEWED]"
+                              Rendered in UI & PDF as: "[Score: 9.3 CRITICAL - REVIEWED]"
 ```
 
 ---

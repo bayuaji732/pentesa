@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 7 items
+
+tests/unit/test_cvss_v4.py::test_cvss4_reference_vectors_against_first_spec PASSED [ 14%]
+tests/unit/test_cvss_v4.py::test_unknown_cwe_shows_not_rated_never_guessed PASSED [ 28%]
+tests/unit/test_cvss_v4.py::test_cwe_mapping_table PASSED                [ 42%]
+tests/unit/test_cvss_v4.py::test_invalid_vector_rejection PASSED         [ 57%]
+tests/unit/test_cvss_v4.py::test_calibrate_cvss_endpoint_as_lead PASSED  [ 71%]
+tests/unit/test_cvss_v4.py::test_calibrate_cvss_endpoint_rbac_denial PASSED [ 85%]
+tests/unit/test_cvss_v4.py::test_create_finding_auto_cvss4_mapping PASSED [100%]
+
+============================== 7 passed in 22.52s ==============================

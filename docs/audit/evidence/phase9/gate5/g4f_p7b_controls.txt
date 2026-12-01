@@ -1,0 +1,57 @@
+﻿=== G4(f): TAG CHECK ===
+p7b-scorer-frozen A6: Freeze P7B template spec and fidelity scorer, bundle OFL fonts
+efe2ca26f38ea4735f9d07c2c1431d016da38368
+=== G4(f): POSITIVE CONTROL (docs/assets/Report Pentest (nama aplikasi).pdf) ===
+
+========================================================
+ Pentesa Report Template Fidelity Scorecard (P7B)     
+========================================================
+Target PDF:       docs\assets\Report Pentest (nama aplikasi).pdf
+File SHA-256:     500a76b2f5e6bb08...
+Checks Passed:    15 / 15 (100.0%)
+Status:           PASSED
+--------------------------------------------------------
+ [PASS] P7B-TC-GEOM-01     ISO A4 Page Format Verification        (Standard A4 verified: 595.20 x 841.92 pt)
+ [PASS] P7B-TC-CONF-01     Confidential Classification Header     (Header badge present)
+ [PASS] P7B-TC-FONT-01     Embedded / Standard Font Descriptors   (Font references count: 44)
+ [PASS] P7B-TC-COLOR-01    Severity & Table Color Palette Sampling (Color palette sampled in PDF streams)
+ [PASS] P7B-TC-ORDER-01    Section & Label Order Sequence         (Sections in correct semantic sequence)
+ [PASS] P7B-TC-TABLE-01A   Table 1 Assessment Dates Presence      (Assessment dates table)
+ [PASS] P7B-TC-TABLE-01B   Table 2 Findings Summary Presence      (Columns: Temuan, Severity, Method, Status)
+ [PASS] P7B-TC-TABLE-01C   Table 3 Sign-Off Approval Presence     (Columns: Role, Nama Perusahaan, Nama Individu, TTD)
+ [PASS] P7B-TC-TABLE-01D   Table 4 Detail Vulnerability Section   (Detail Vulnerability present)
+ [PASS] P7B-TC-NUM-01      Finding Numbering vs Summary Consistency (Finding numbers align between summary and detail)
+ [PASS] P7B-TC-CAND-01     Candidate vs Confirmed Separation      (No unsegregated candidate findings in confirmed tables)
+ [PASS] P7B-TC-REDACT-01   POC Live Secret Redaction              (Zero unredacted live secrets in POC sections)
+ [PASS] P7B-TC-EXTRACT-01  PDF Text Extractability (>500 chars)   (Extracted 1646797 characters)
+ [PASS] P7B-TC-EMPTY-01    Zero Unsubstantiated Security Claims   (No forbidden posture claims)
+ [PASS] P7B-TC-CVSS4-01    CVSS v4.0 Full Vector Conformance      (Valid CVSS v4.0 vector: CVSS:4.0/AV:A/AC:L/AT:N/PR:L/UI:N/VC:H/V...)
+========================================================
+
+=== G4(f): NEGATIVE CONTROL (Old PTES PDF: report_2b2e40df-0d6d-4479-ad29-6f3b52e324b1_98f57a57.pdf) ===
+
+========================================================
+ Pentesa Report Template Fidelity Scorecard (P7B)     
+========================================================
+Target PDF:       .scratch\old_ptes_neg_control.pdf
+File SHA-256:     495dbdbc482e7880...
+Checks Passed:    6 / 15 (40.0%)
+Status:           FAILED
+--------------------------------------------------------
+ [PASS] P7B-TC-GEOM-01     ISO A4 Page Format Verification        (Standard A4 verified: 595.28 x 841.89 pt)
+ [FAIL] P7B-TC-CONF-01     Confidential Classification Header     (Header badge present)
+ [PASS] P7B-TC-FONT-01     Embedded / Standard Font Descriptors   (Font references count: 5)
+ [FAIL] P7B-TC-COLOR-01    Severity & Table Color Palette Sampling (Color palette sampled in PDF streams)
+ [FAIL] P7B-TC-ORDER-01    Section & Label Order Sequence         (Insufficient section headings found: count=0)
+ [FAIL] P7B-TC-TABLE-01A   Table 1 Assessment Dates Presence      (Assessment dates table)
+ [FAIL] P7B-TC-TABLE-01B   Table 2 Findings Summary Presence      (Columns: Temuan, Severity, Method, Status)
+ [FAIL] P7B-TC-TABLE-01C   Table 3 Sign-Off Approval Presence     (Columns: Role, Nama Perusahaan, Nama Individu, TTD)
+ [FAIL] P7B-TC-TABLE-01D   Table 4 Detail Vulnerability Section   (Detail Vulnerability present)
+ [FAIL] P7B-TC-NUM-01      Finding Numbering vs Summary Consistency (Finding numbers align between summary and detail)
+ [PASS] P7B-TC-CAND-01     Candidate vs Confirmed Separation      (No unsegregated candidate findings in confirmed tables)
+ [PASS] P7B-TC-REDACT-01   POC Live Secret Redaction              (Zero unredacted live secrets in POC sections)
+ [PASS] P7B-TC-EXTRACT-01  PDF Text Extractability (>500 chars)   (Extracted 6279 characters)
+ [PASS] P7B-TC-EMPTY-01    Zero Unsubstantiated Security Claims   (No forbidden posture claims)
+ [FAIL] P7B-TC-CVSS4-01    CVSS v4.0 Full Vector Conformance      (No CVSS v4.0 vector found)
+========================================================
+

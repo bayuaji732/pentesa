@@ -1,0 +1,182 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/unit/test_evidence_repro_replay.py::test_evidence_stores_redirect_chain_and_final_url PASSED [ 16%]
+tests/unit/test_evidence_repro_replay.py::test_retest_evaluates_stored_redirect_expectations PASSED [ 33%]
+tests/unit/test_evidence_repro_replay.py::test_safe_request_tracks_redirect_chain PASSED [ 50%]
+tests/unit/test_evidence_repro_replay.py::test_safe_request_per_hop_scope_blocks_out_of_scope_redirect FAILED [ 66%]
+tests/unit/test_evidence_repro_replay.py::test_stored_redirect_chain_and_location_urls_redacted FAILED [ 83%]
+tests/unit/test_evidence_repro_replay.py::test_retest_replay_never_rewrites_target FAILED [100%]
+
+=================================== FAILURES ===================================
+_________ test_safe_request_per_hop_scope_blocks_out_of_scope_redirect _________
+
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7aa5ea29ae40>
+test_project = <database.models.project.Project object at 0x7aa5ea29af30>
+
+    @pytest.mark.asyncio
+    async def test_safe_request_per_hop_scope_blocks_out_of_scope_redirect(db_session, test_project):
+        """G8: Per-hop scope enforcement blocks out-of-scope redirect hops without following them."""
+        from database.models.scope import ScopeRule
+    
+        rule = ScopeRule(
+            project_id=test_project.id,
+            rule_type="EXACT_DOMAIN",
+            target_type="IN_SCOPE",
+            pattern="in-scope.lab",
+            protocol="http",
+        )
+        db_session.add(rule)
+        await db_session.commit()
+    
+        visited = []
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            visited.append(str(request.url))
+            if str(request.url) == "http://in-scope.lab/start":
+                return httpx.Response(302, headers={"Location": "http://evil-external.example/steal?token=secret123"})
+            return httpx.Response(200, text="SHOULD NOT REACH")
+    
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            resp, note = await safe_request(
+                client=client,
+                method="GET",
+                url="http://in-scope.lab/start",
+                project=test_project,
+                rules=[rule],
+                session=db_session,
+                follow_redirects=True,
+                resolve_dns=False,
+            )
+            assert resp.status_code == 302
+            assert note is not None and "out of scope" in note.lower()
+            assert visited == ["http://in-scope.lab/start"]
+>           assert hasattr(resp, "redirect_chain")
+E           AssertionError: assert False
+E            +  where False = hasattr(<Response [302 Found]>, 'redirect_chain')
+
+tests/unit/test_evidence_repro_replay.py:174: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  packages.common.http_client:http_client.py:172 [SEC-RED-01] Redirect to 'http://evil-external.example/steal?token=secret123' blocked at hop 1: Target host 'evil-external.example' does not match any authorized in-scope rules for this project
+____________ test_stored_redirect_chain_and_location_urls_redacted _____________
+
+client = <httpx.AsyncClient object at 0x7aa5e994f5f0>
+admin_token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMDhiOTkzZC05N2U0LTQ0NDYtYjg4My03NzY5OTJmMzlhMzAiLCJpYXQiOjE3OTYwOTgz...2VzcyIsInJvbGUiOiJBRE1JTiIsImVtYWlsIjoiYWRtaW5fZmE4NjMyQGV4YW1wbGUuY29tIn0.r58RPbiHt4ehUJHF19Zk0_je_XtWa4GsurvBaswKC-s'
+test_project = <database.models.project.Project object at 0x7aa5e994f2c0>
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7aa5ea29bec0>
+
+    @pytest.mark.asyncio
+    async def test_stored_redirect_chain_and_location_urls_redacted(client, admin_token, test_project, db_session):
+        """G8: Stored redirect_chain, original_request_url, final_destination_url, and Location URLs pass through redactor."""
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        payload = {
+            "title": "Open Redirect with Token in Query",
+            "description": "Redirect leaks token in query string",
+            "severity": "Medium",
+            "cwe_id": "CWE-601",
+            "raw_request": "GET /redir?token=SECRET_QUERY_TOKEN_111 HTTP/1.1\r\nHost: in-scope.lab\r\n\r\n",
+            "raw_response": "HTTP/1.1 302 Found\r\nLocation: http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333\r\n\r\n",
+            "original_request_url": "http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111",
+            "redirect_chain": [
+                {
+                    "hop": 1,
+                    "status_code": 302,
+                    "url": "http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111",
+                    "location": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+                    "next_url": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+                }
+            ],
+            "expected_status_code": 302,
+            "final_destination_url": "http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333",
+        }
+        resp = await client.post(f"/api/v1/projects/{test_project.id}/findings", json=payload, headers=headers)
+        assert resp.status_code == 201
+        fid = uuid.UUID(resp.json()["id"])
+    
+        ev = (await db_session.execute(select(FindingEvidence).where(FindingEvidence.finding_id == fid))).scalar_one()
+        serialized = f"{ev.original_request_url} {ev.final_destination_url} {ev.redirect_chain}"
+>       assert "SECRET_QUERY_TOKEN_111" not in serialized
+E       assert 'SECRET_QUERY_TOKEN_111' not in "http://in-s...T_KEY_333'}]"
+E         
+E         'SECRET_QUERY_TOKEN_111' is contained here:
+E           http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111 http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333 [{'hop': 1, 'status_code': 302, 'url': 'http://in-scope.lab/redir?token=SECRET_QUERY_TOKEN_111', 'location': 'http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333', 'next_url': 'http://in-scope.lab/cb?access_token=SECRET_LOC_TOKEN_222&api_key=SECRET_KEY_333'}]
+E         ?                                 ++++++++++++++++++++++
+
+tests/unit/test_evidence_repro_replay.py:208: AssertionError
+___________________ test_retest_replay_never_rewrites_target ___________________
+
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7aa5e994e780>
+test_project = <database.models.project.Project object at 0x7aa5e8dd30b0>
+
+    @pytest.mark.asyncio
+    async def test_retest_replay_never_rewrites_target(db_session, test_project):
+        """G8: Empirical retest replay always targets original_request_url, never rewriting to redirect destination."""
+        from database.models.scope import ScopeRule
+        from packages.schemas.finding import FindingRetestRequest
+    
+        rule = ScopeRule(
+            project_id=test_project.id,
+            rule_type="EXACT_DOMAIN",
+            target_type="IN_SCOPE",
+            pattern="in-scope.lab",
+            protocol="http",
+        )
+        db_session.add(rule)
+    
+        finding = Finding(
+            project_id=test_project.id,
+            title="Redirect Target Replay Check",
+            description="Check replay target",
+            severity="Low",
+            cwe_id="CWE-693",
+            status="Confirmed",
+            detection_source="manual",
+        )
+        db_session.add(finding)
+        await db_session.flush()
+    
+        ev = FindingEvidence(
+            finding_id=finding.id,
+            raw_request="GET /start HTTP/1.1\r\nHost: in-scope.lab\r\n\r\n",
+            raw_response="HTTP/1.1 302 Found\r\nLocation: http://in-scope.lab/login\r\n\r\n",
+            reproduction_curl="curl -i -s 'http://in-scope.lab/start'",
+            request_hash_sha256="h1",
+            response_hash_sha256="h2",
+            original_request_url="http://in-scope.lab/start",
+            redirect_chain=[{"status_code": 302, "url": "http://in-scope.lab/start", "location": "http://in-scope.lab/login"}],
+            expected_status_code=200,
+            final_destination_url="http://in-scope.lab/login",
+        )
+        db_session.add(ev)
+        await db_session.commit()
+    
+        requested_urls = []
+    
+        def handler(request: httpx.Request) -> httpx.Response:
+            requested_urls.append(str(request.url))
+            if str(request.url) == "http://in-scope.lab/start":
+                return httpx.Response(302, headers={"Location": "http://in-scope.lab/login"})
+            return httpx.Response(200, text="Login page")
+    
+        svc = FindingService(db_session, http_transport=httpx.MockTransport(handler))
+        await svc.retest_finding(finding.id, test_project.id, FindingRetestRequest())
+>       assert requested_urls[0] == "http://in-scope.lab/start"
+E       AssertionError: assert 'https://in-scope.lab/start' == 'http://in-scope.lab/start'
+E         
+E         - http://in-scope.lab/start
+E         + https://in-scope.lab/start
+E         ?     +
+
+tests/unit/test_evidence_repro_replay.py:268: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_evidence_repro_replay.py::test_safe_request_per_hop_scope_blocks_out_of_scope_redirect
+FAILED tests/unit/test_evidence_repro_replay.py::test_stored_redirect_chain_and_location_urls_redacted
+FAILED tests/unit/test_evidence_repro_replay.py::test_retest_replay_never_rewrites_target
+========================= 3 failed, 3 passed in 25.58s =========================

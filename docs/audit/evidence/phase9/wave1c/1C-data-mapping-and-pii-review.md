@@ -58,8 +58,8 @@ This matrix maps every field and structural element from the target corporate re
    - Line 47 contains a typographical error: `"Siloam Interantional Hospitals"`.
 2. **Platform Architectural Requirement:**
    - Zero hardcoded names, emails, or company identifiers are permitted in platform source code, Jinja templates, or ReportLab generators.
-   - All personnel fields must dynamically populate from authenticated `User.full_name` and `ProjectMember` records associated with the specific project.
-   - If a project lacks designated reviewers, the sign-off table rows must render generic role placeholders (`"Assigned Security Reviewer"`, `"Engineering Project Manager"`) rather than synthetic employee names.
+   - All sign-off personnel fields (`Pentester`, `Reviewer 1`, `PIC/PM`, `Reviewer 2`) and company names must populate strictly from explicit `ReportGenerateRequest` parameters (never from `ProjectMember` fallback or hardcoded template staff names).
+   - If a report request omits a designated reviewer or company, that cell renders blank / `"-"` (and the cover pentester name renders `"Not provided"`), with blank `TTD` signature cells.
    - The typographical error `"Interantional"` must be permanently corrected to `"International"` in any fallback label.
 
 ### 2.2 Preservation of Established Platform Audit Invariants

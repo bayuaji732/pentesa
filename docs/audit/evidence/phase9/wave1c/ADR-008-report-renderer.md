@@ -1,7 +1,7 @@
 # ADR-008: Automated Pentest Report PDF Rendering Engine Selection
 
-> **Status:** PROPOSED (Specification Phase — Pending User Approval)  
-> **Date:** 2026-11-26  
+> **Status:** ACCEPTED  
+> **Date:** 2026-11-26 (Updated 2026-12-01 for Gate 5)  
 > **Auditors / Authors:** Principal Software Architect, Senior Security QA Engineer  
 > **Target Wave:** Phase 9 Wave 1c  
 
@@ -24,7 +24,7 @@ The engine must satisfy rigorous non-functional requirements:
 | Evaluation Criteria | Option A: Native ReportLab Platypus (Current Engine) | Option B: HTML/CSS via WeasyPrint | Option C: python-docx + Headless LibreOffice Subprocess |
 |---|---|---|---|
 | **Underlying Technology** | Pure Python programmatic flowable document builder | HTML5 + CSS Paged Media converted via Cairo/Pango | OpenXML docx builder + `soffice --headless` conversion |
-| **Container Footprint** | **Zero additional bloat** (`reportlab 5.1.1` already installed in production image) | **Heavy** (requires `libcairo2`, `libpango-1.0-0`, `libgdk-pixbuf2.0-0`, `shared-mime-info`) | **Severe** (>500 MB container bloat for LibreOffice suite and Java/X11 deps) |
+| **Container Footprint** | **Zero additional bloat** (`reportlab 5.1.2` already installed in production image) | **Heavy** (requires `libcairo2`, `libpango-1.0-0`, `libgdk-pixbuf2.0-0`, `shared-mime-info`) | **Severe** (>500 MB container bloat for LibreOffice suite and Java/X11 deps) |
 | **OS Portability** | **100% portable** across Windows host, macOS, and Linux Docker | **Poor on Windows**; requires external GTK+3 runtime and DLL path configuration | **Complex**; requires platform-specific `soffice` binary paths and font caches |
 | **Execution Speed** | **Fast** (<0.5 seconds for 10-page report) | **Moderate** (~2.0–4.0 seconds for CSS reflow) | **Slow** (4.0–8.0 seconds due to LibreOffice JVM/IPC startup overhead) |
 | **Peak RAM Consumption** | **Minimal** (<40 MB peak memory during build) | **High** (120–250 MB for DOM tree layout) | **Very High** (350–700 MB per conversion process; risks container OOM) |
@@ -50,13 +50,15 @@ A throwaway prototype was implemented in `.scratch/prototype_template.py` and ex
 
 ## 4. Architectural Decision
 
-**Decision:** **Adopt Option A (Native ReportLab Platypus Engine)**.
+**Decision:** **Adopt Native ReportLab Platypus Engine with bundled Carlito (Calibri-metric) and Liberation Sans (Arial-metric) TrueType fonts plus licence files, PDF-only reporting pipeline (retiring HTML output), and sign-off roles (`Pentester`, `Reviewer 1`, `PIC/PM`, `Reviewer 2`) populated strictly from report parameters.**
 
 ### Rationale:
-1. `reportlab 5.1.1` is already vetted, hardened, and deployed inside `pentesa-api` and `pentesa-worker`.
-2. ReportLab eliminates all external C-runtime and headless office daemon dependencies, guaranteeing zero platform drift between Windows development workstations and production Linux containers.
-3. Memory and CPU consumption are bounded well within the 1024 MB container limits established in `DEFECT-INFRA-01`.
-4. Visual fidelity, table widths, background colors, and typography match the reference DOCX/PDF template with sub-millimeter precision.
+1. `reportlab 5.1.2` is already vetted, hardened, and deployed inside `pentesa-api` and `pentesa-worker`.
+2. ReportLab eliminates all external C-runtime (WeasyPrint/Cairo/Pango) and headless office daemon dependencies, guaranteeing zero platform drift between Windows development workstations and production Linux containers.
+3. Bundled open-licensed TrueType fonts (`Carlito` for Calibri metric compatibility; `Liberation Sans` for Arial metric compatibility; with OFL/licence files committed under `fonts/`) are registered and embedded directly in ReportLab so rendered PDFs are deterministic across hosts without proprietary font licensing issues or LiberationMono dependency.
+4. **PDF-Only Pipeline:** HTML report generation (`render_html()`, `ptes_standard.html`) is retired and archived via git tag `pre-html-removal`. `POST /api/v1/reports/generate` accepts only `format="pdf"` (`"html"` returns HTTP 422).
+5. **Sign-Off Governance:** The sign-off table uses the exact four corporate roles (`Pentester`, `Reviewer 1`, `PIC/PM`, `Reviewer 2`) sourced strictly from `ReportGenerateRequest` parameters, with blank `TTD` cells and zero hardcoded staff names or generic fallback role titles.
+6. Memory and CPU consumption are bounded well within the 1024 MB container limits established in `DEFECT-INFRA-01`.
 
 ---
 

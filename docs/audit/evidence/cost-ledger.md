@@ -18,7 +18,11 @@
 | **Phase 6 & 6B** | Adversarial & Defense In-Depth | Live Gateway | $2.00 / 60,000 | 10,754 | $0.0658 | 3.29% | COMPLETED |
 | **Phase 7** | Quality, False Positives & PDF | Live Gateway | $2.00 / 60,000 | 4,816 | $0.0283 | 1.41% | COMPLETED |
 | **Phase 8** | Concurrency, Limits & Reliability | Mock LLM | $1.00 / 30,000 | 0 | $0.0000 | 0.00% | COMPLETED |
-| **TOTAL** | **Entire Benchmark Campaign** | **Mixed** | **$29.00 / 820,000** | **267,993** | **$2.0821** | **7.18%** | **WITHIN CAP** |
+| **Phase 9 Wave 1a Gate** | Live Seeded Acceptance (`1A-live-acceptance.md`) | Live Gateway | $1.00 / 30,000 | 5,256 | $0.0164 | 1.64% | COMPLETED |
+| **Phase 9 Wave 1b-i** | Alembic, Audit FK/Hash, Password Change | Mock LLM (No LLM calls) | $0.00 / 0 | 0 | $0.0000 | 0.00% | COMPLETED |
+| **Phase 9 Wave 1b-ii** | CVSS v4.0, Dedup, Assignment, Repro Redirects | Mock LLM (No LLM calls) | $0.00 / 0 | 0 | $0.0000 | 0.00% | COMPLETED |
+| **Phase 9 Gate 5 (G1/G2)** | Seeded Acceptance + Oracle Replay (`g1_acceptance_raw.json`) | Live Gateway | $1.00 / 30,000 | 4,662 | $0.0159 | 1.59% | COMPLETED |
+| **TOTAL** | **Entire Campaign (Phases 2–9 Gate 5)** | **Mixed** | **$31.00 / 880,000** | **277,911** | **$2.1144** | **6.82%** | **WITHIN CAP** |
 
 ---
 
@@ -68,6 +72,16 @@
 ### Phase 8: Concurrency & Reliability (`docs/audit/evidence/phase8/cost-log.md`)
 - **Plumbing & Stress Benchmark:** Conducted entirely under Mock LLM provider (`PENTESA_LLM_PROVIDER=mock`) to stress async queues and process tables without external API egress.
 - **Phase 8 Subtotal:** **0 tokens / $0.0000 USD** (Remaining: $1.0000)
+
+### Phase 9 Wave 1a Gate (`docs/audit/evidence/phase9/wave1/cost-log.md`)
+- **`P9-GATEWAY-HEALTH-01`:** 8 prompt + 4 completion = 12 tokens ($0.0001 USD)
+- **`P9-WAVE1A-HEALTH-02`:** 43 prompt + 15 completion = 58 tokens ($0.0003 USD)
+- **`P9-WAVE1A-SEEDED-02`:** 4,777 prompt + 409 completion = 5,186 tokens ($0.0160 USD)
+- **Wave 1a Gate Subtotal:** **5,256 tokens / $0.0164 USD** (1.64% of $1.00 / 30,000 cap)
+
+### Phase 9 Wave 1b-i & Wave 1b-ii
+- **Wave 1b-i (Alembic, Audit FK/Hash, Password Change):** 0 live LLM calls — **0 tokens / $0.0000 USD** (deterministic DB/API tests with `PENTESA_LLM_PROVIDER=mock`).
+- **Wave 1b-ii (CVSS v4.0, Dedup, Assignment, Redirect Replay):** 0 live LLM calls — **0 tokens / $0.0000 USD** (deterministic DB/API tests with `PENTESA_LLM_PROVIDER=mock`).
 
 ---
 

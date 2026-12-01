@@ -82,7 +82,11 @@ async def get_current_user(
     if user.password_changed_at is not None:
         token_iat = payload.get("iat")
         if token_iat is not None:
-            changed_ts = user.password_changed_at.timestamp()
+            from datetime import timezone as _tz
+            pwd_changed = user.password_changed_at
+            if pwd_changed.tzinfo is None:
+                pwd_changed = pwd_changed.replace(tzinfo=_tz.utc)
+            changed_ts = pwd_changed.timestamp()
             if token_iat < (changed_ts - 1):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,

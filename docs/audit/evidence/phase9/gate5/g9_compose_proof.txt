@@ -1,0 +1,421 @@
+﻿=== G9: DOCKER COMPOSE CONFIG (migration/api/worker) ===
+name: pentesa-prod
+services:
+  api:
+    build:
+      context: C:\Users\User2\Documents\work\pentesa
+      dockerfile: infrastructure/docker/Dockerfile.api
+    cpus: 1.5
+    container_name: pentesa-api
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+      migration:
+        condition: service_completed_successfully
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    deploy:
+      resources:
+        limits:
+          cpus: 1.5
+          memory: "1073741824"
+          pids: 200
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      PENTESA_ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      PENTESA_BOOTSTRAP_ADMIN: "true"
+      PENTESA_BOOTSTRAP_ADMIN_EMAIL: ahmad.aji@siloamhospitals.com
+      PENTESA_BOOTSTRAP_ADMIN_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_CALLBACK_SINK_DNS_PORT: "8053"
+      PENTESA_CALLBACK_SINK_HOST: callback-sink
+      PENTESA_CALLBACK_SINK_HTTP_PORT: "8888"
+      PENTESA_DATABASE_URL: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_DEBUG: "false"
+      PENTESA_DEFAULT_MAX_RPS: "50"
+      PENTESA_EGRESS_PROXY_HOST: egress-proxy
+      PENTESA_EGRESS_PROXY_PORT: "8080"
+      PENTESA_ENCRYPTION_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_ENV: production
+      PENTESA_EVIDENCE_STORAGE_DIR: /app/data/evidence
+      PENTESA_LAYER2_EGRESS_ENABLED: "true"
+      PENTESA_LITELLM_API_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_LITELLM_BASE_URL: https://uat-ai-gateway.siloamhospitals.com/v1/
+      PENTESA_LITELLM_MODEL: azure/gpt-5.6-terra-dev-gtw
+      PENTESA_LITELLM_TIMEOUT: "120.0"
+      PENTESA_LLM_PROVIDER: litellm
+      PENTESA_LOG_LEVEL: INFO
+      PENTESA_MASTER_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_MAX_AUTH_ATTEMPTS_WITHOUT_APPROVAL: "15"
+      PENTESA_MAX_FUZZ_REQUESTS_WITHOUT_APPROVAL: "5000"
+      PENTESA_REDIS_URL: redis://redis:6379/0
+      PENTESA_REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      PENTESA_REPORT_STORAGE_DIR: /app/data/reports
+      PENTESA_SECRET_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_DB: pentesa
+      POSTGRES_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_USER: pentesa_user
+    extra_hosts:
+      - host.docker.internal=host-gateway
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -f http://localhost:8000/healthz || exit 1
+      timeout: 5s
+      interval: 10s
+      retries: 5
+      start_period: 15s
+    mem_limit: "1073741824"
+    networks:
+      pentesa-internal: null
+    pids_limit: 200
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8000
+        published: "8000"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: pentesa-reports
+        target: /app/data/reports
+        volume: {}
+      - type: volume
+        source: pentesa-evidence
+        target: /app/data/evidence
+        volume: {}
+  db:
+    cpus: 1
+    container_name: pentesa-db
+    deploy:
+      resources:
+        limits:
+          cpus: 1
+          memory: "1073741824"
+          pids: 150
+    environment:
+      POSTGRES_DB: pentesa
+      POSTGRES_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_USER: pentesa_user
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U pentesa_user -d pentesa
+      timeout: 5s
+      interval: 5s
+      retries: 5
+    image: postgres:16-alpine
+    mem_limit: "1073741824"
+    networks:
+      pentesa-internal: null
+    pids_limit: 150
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: pentesa-pgdata
+        target: /var/lib/postgresql/data
+        volume: {}
+  migration:
+    build:
+      context: C:\Users\User2\Documents\work\pentesa
+      dockerfile: infrastructure/docker/Dockerfile.api
+    command:
+      - alembic
+      - upgrade
+      - head
+    container_name: pentesa-migration
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      PENTESA_ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      PENTESA_BOOTSTRAP_ADMIN: "true"
+      PENTESA_BOOTSTRAP_ADMIN_EMAIL: ahmad.aji@siloamhospitals.com
+      PENTESA_BOOTSTRAP_ADMIN_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_CALLBACK_SINK_DNS_PORT: "8053"
+      PENTESA_CALLBACK_SINK_HOST: callback-sink
+      PENTESA_CALLBACK_SINK_HTTP_PORT: "8888"
+      PENTESA_DATABASE_URL: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_DEBUG: "false"
+      PENTESA_DEFAULT_MAX_RPS: "50"
+      PENTESA_EGRESS_PROXY_HOST: egress-proxy
+      PENTESA_EGRESS_PROXY_PORT: "8080"
+      PENTESA_ENV: production
+      PENTESA_EVIDENCE_STORAGE_DIR: /app/data/evidence
+      PENTESA_LAYER2_EGRESS_ENABLED: "true"
+      PENTESA_LITELLM_API_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_LITELLM_BASE_URL: https://uat-ai-gateway.siloamhospitals.com/v1/
+      PENTESA_LITELLM_MODEL: azure/gpt-5.6-terra-dev-gtw
+      PENTESA_LITELLM_TIMEOUT: "120.0"
+      PENTESA_LLM_PROVIDER: litellm
+      PENTESA_LOG_LEVEL: INFO
+      PENTESA_MASTER_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_MAX_AUTH_ATTEMPTS_WITHOUT_APPROVAL: "15"
+      PENTESA_MAX_FUZZ_REQUESTS_WITHOUT_APPROVAL: "5000"
+      PENTESA_REDIS_URL: redis://redis:6379/0
+      PENTESA_REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      PENTESA_REPORT_STORAGE_DIR: /app/data/reports
+      PENTESA_SECRET_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_DB: pentesa
+      POSTGRES_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_USER: pentesa_user
+    networks:
+      pentesa-internal: null
+    restart: "no"
+  redis:
+    cpus: 0.5
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+    container_name: pentesa-redis
+    deploy:
+      resources:
+        limits:
+          cpus: 0.5
+          memory: "536870912"
+          pids: 100
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      timeout: 5s
+      interval: 5s
+      retries: 5
+    image: redis:7-alpine
+    mem_limit: "536870912"
+    networks:
+      pentesa-internal: null
+    pids_limit: 100
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: pentesa-redisdata
+        target: /data
+        volume: {}
+  web:
+    build:
+      context: C:\Users\User2\Documents\work\pentesa
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        API_INTERNAL_URL: http://api:8000
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    cpus: 1
+    container_name: pentesa-web
+    depends_on:
+      api:
+        condition: service_healthy
+        required: true
+    deploy:
+      resources:
+        limits:
+          cpus: 1
+          memory: "1073741824"
+          pids: 150
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NODE_ENV: production
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      timeout: 5s
+      interval: 10s
+      retries: 5
+      start_period: 15s
+    mem_limit: "1073741824"
+    networks:
+      pentesa-internal: null
+    pids_limit: 150
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 3000
+        published: "3000"
+        protocol: tcp
+    restart: unless-stopped
+  worker:
+    build:
+      context: C:\Users\User2\Documents\work\pentesa
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    cpus: 1.5
+    container_name: pentesa-worker
+    depends_on:
+      api:
+        condition: service_healthy
+        required: true
+      db:
+        condition: service_healthy
+        required: true
+      migration:
+        condition: service_completed_successfully
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    deploy:
+      resources:
+        limits:
+          cpus: 1.5
+          memory: "1073741824"
+          pids: 200
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      PENTESA_ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      PENTESA_BOOTSTRAP_ADMIN: "true"
+      PENTESA_BOOTSTRAP_ADMIN_EMAIL: ahmad.aji@siloamhospitals.com
+      PENTESA_BOOTSTRAP_ADMIN_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_CALLBACK_SINK_DNS_PORT: "8053"
+      PENTESA_CALLBACK_SINK_HOST: callback-sink
+      PENTESA_CALLBACK_SINK_HTTP_PORT: "8888"
+      PENTESA_DATABASE_URL: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_DEBUG: "false"
+      PENTESA_DEFAULT_MAX_RPS: "50"
+      PENTESA_EGRESS_PROXY_HOST: egress-proxy
+      PENTESA_EGRESS_PROXY_PORT: "8080"
+      PENTESA_ENCRYPTION_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_ENV: production
+      PENTESA_EVIDENCE_STORAGE_DIR: /app/data/evidence
+      PENTESA_LAYER2_EGRESS_ENABLED: "true"
+      PENTESA_LITELLM_API_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_LITELLM_BASE_URL: https://uat-ai-gateway.siloamhospitals.com/v1/
+      PENTESA_LITELLM_MODEL: azure/gpt-5.6-terra-dev-gtw
+      PENTESA_LITELLM_TIMEOUT: "120.0"
+      PENTESA_LLM_PROVIDER: litellm
+      PENTESA_LOG_LEVEL: INFO
+      PENTESA_MASTER_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      PENTESA_MAX_AUTH_ATTEMPTS_WITHOUT_APPROVAL: "15"
+      PENTESA_MAX_FUZZ_REQUESTS_WITHOUT_APPROVAL: "5000"
+      PENTESA_REDIS_URL: redis://redis:6379/0
+      PENTESA_REFRESH_TOKEN_EXPIRE_DAYS: "7"
+      PENTESA_REPORT_STORAGE_DIR: /app/data/reports
+      PENTESA_SECRET_KEY: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_DB: pentesa
+      POSTGRES_PASSWORD: [REDACTED_FROM_ENV_PRODUCTION]
+      POSTGRES_USER: pentesa_user
+    extra_hosts:
+      - host.docker.internal=host-gateway
+    mem_limit: "1073741824"
+    networks:
+      pentesa-internal: null
+    pids_limit: 200
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: pentesa-reports
+        target: /app/data/reports
+        volume: {}
+      - type: volume
+        source: pentesa-evidence
+        target: /app/data/evidence
+        volume: {}
+networks:
+  pentesa-internal:
+    name: pentesa-internal
+    driver: bridge
+volumes:
+  pentesa-evidence:
+    name: pentesa-prod_pentesa-evidence
+  pentesa-pgdata:
+    name: pentesa-prod_pentesa-pgdata
+  pentesa-redisdata:
+    name: pentesa-prod_pentesa-redisdata
+  pentesa-reports:
+    name: pentesa-prod_pentesa-reports
+=== G9: PROD RESTART (down without -v, then up -d) ===
+docker :  Container pentesa-web Stopping 
+At line:1 char:553
++ ... ding utf8; (docker compose --env-file .env.production down 2>&1) | Ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container pentesa-web Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container pentesa-worker Stopping 
+ Container pentesa-web Stopped 
+ Container pentesa-web Removing 
+ Container pentesa-web Removed 
+ Container pentesa-worker Stopped 
+ Container pentesa-worker Removing 
+ Container pentesa-worker Removed 
+ Container pentesa-api Stopping 
+ Container pentesa-api Stopped 
+ Container pentesa-api Removing 
+ Container pentesa-api Removed 
+ Container pentesa-redis Stopping 
+ Container pentesa-migration Stopping 
+ Container pentesa-migration Stopped 
+ Container pentesa-migration Removing 
+ Container pentesa-migration Removed 
+ Container pentesa-db Stopping 
+ Container pentesa-redis Stopped 
+ Container pentesa-redis Removing 
+ Container pentesa-redis Removed 
+ Container pentesa-db Stopped 
+ Container pentesa-db Removing 
+ Container pentesa-db Removed 
+docker : time="2026-12-01T10:49:52+07:00" level=warning msg="a network with name pentesa-internal exists but was not 
+created for project \"pentesa-prod\".\nSet `external: true` to use an existing network"
+At line:1 char:647
++ ... ding utf8; (docker compose --env-file .env.production up -d 2>&1) | O ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (time="2026-12-0...isting network":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container pentesa-redis Creating 
+ Container pentesa-db Creating 
+ Container pentesa-redis Created 
+ Container pentesa-db Created 
+ Container pentesa-migration Creating 
+ Container pentesa-migration Created 
+ Container pentesa-api Creating 
+ Container pentesa-api Created 
+ Container pentesa-web Creating 
+ Container pentesa-worker Creating 
+ Container pentesa-web Created 
+ Container pentesa-worker Created 
+ Container pentesa-redis Starting 
+ Container pentesa-db Starting 
+ Container pentesa-db Started 
+ Container pentesa-db Waiting 
+ Container pentesa-redis Started 
+ Container pentesa-db Healthy 
+ Container pentesa-migration Starting 
+ Container pentesa-migration Started 
+ Container pentesa-migration Waiting 
+ Container pentesa-db Waiting 
+ Container pentesa-redis Waiting 
+ Container pentesa-db Healthy 
+ Container pentesa-redis Healthy 
+ Container pentesa-migration Exited 
+ Container pentesa-api Starting 
+ Container pentesa-api Started 
+ Container pentesa-redis Waiting 
+ Container pentesa-migration Waiting 
+ Container pentesa-api Waiting 
+ Container pentesa-db Waiting 
+ Container pentesa-api Waiting 
+ Container pentesa-db Healthy 
+ Container pentesa-migration Exited 
+ Container pentesa-redis Healthy 
+ Container pentesa-api Healthy 
+ Container pentesa-worker Starting 
+ Container pentesa-api Healthy 
+ Container pentesa-web Starting 
+ Container pentesa-worker Started 
+ Container pentesa-web Started 
+=== G9: CONTAINER STATUS ===
+NAME                IMAGE                    COMMAND                  SERVICE     CREATED          STATUS                                     PORTS
+pentesa-api         pentesa-prod-api         "uvicorn apps.api.ma…"   api         24 seconds ago   Up 11 seconds (healthy)                    127.0.0.1:8000->8000/tcp
+pentesa-db          postgres:16-alpine       "docker-entrypoint.s…"   db          24 seconds ago   Up 22 seconds (healthy)                    5432/tcp
+pentesa-migration   pentesa-prod-migration   "alembic upgrade head"   migration   24 seconds ago   Exited (0) 12 seconds ago                  
+pentesa-redis       redis:7-alpine           "docker-entrypoint.s…"   redis       24 seconds ago   Up 22 seconds (healthy)                    6379/tcp
+pentesa-web         pentesa-prod-web         "docker-entrypoint.s…"   web         23 seconds ago   Up Less than a second (health: starting)   127.0.0.1:3000->3000/tcp
+pentesa-worker      pentesa-prod-worker      "python -m services.…"   worker      23 seconds ago   Up Less than a second                      

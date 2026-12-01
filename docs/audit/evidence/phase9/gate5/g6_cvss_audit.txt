@@ -1,0 +1,22 @@
+﻿=== G6: CVSS LIBRARY METADATA ===
+Name: cvss
+Version: 3.6
+Summary: CVSS2/3/4 library with interactive calculator for Python 2 and Python 3
+Home-page: https://github.com/RedHatProductSecurity/cvss
+Author: Stanislav Kontar, Red Hat Product Security
+Author-email: skontar@redhat.com
+License: LGPLv3+
+Location: /usr/local/lib/python3.12/site-packages
+Requires: 
+Required-by: 
+=== G6: CVSS v4.0 SUPPORT CHECK ===
+CVSS4 supported: True base_score: 9.3 severities: ('Critical',)
+=== G6: PROD DB PER-FINDING CVSS TABLE ===
+                  id                  |                project                 | cwe_id |                           cvss_vector                           | cvss_score |   band   | cvss_source 
+--------------------------------------+----------------------------------------+--------+-----------------------------------------------------------------+------------+----------+-------------
+ a3de4768-ec43-4f8a-9344-7a178b549bf9 | Phase3-Bench-pentesa-bench-Run1        | CWE-79 | CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N |        5.1 | Medium   | ESTIMATED
+ a645413d-bb28-4ec7-b6f9-26617b577cb4 | Phase3-Bench-pentesa-bench-Run1        | CWE-89 | CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N |        9.3 | Critical | ESTIMATED
+ 8c469c3d-25c8-46e0-a4ff-bba7398589ab | Phase3-Bench-pentesa-bench-seeded-Run1 | CWE-79 | CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N |        5.1 | Medium   | ESTIMATED
+ 4d303267-db2c-4918-9719-3dfb477a4cef | Phase3-Bench-pentesa-bench-seeded-Run1 | CWE-89 | CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N |        9.3 | Critical | ESTIMATED
+(4 rows)
+

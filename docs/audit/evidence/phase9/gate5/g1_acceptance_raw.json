@@ -1,0 +1,274 @@
+{
+  "timestamp_utc": "2026-12-01T04:32:02.076886+00:00",
+  "model_alias": "azure/gpt-5.6-terra-dev-gtw",
+  "pricing_formula": {
+    "prompt_per_1m_usd": 2.5,
+    "completion_per_1m_usd": 10.0
+  },
+  "budget_cap": {
+    "max_usd": 1.0,
+    "max_tokens": 30000
+  },
+  "total_prompt_tokens": 4100,
+  "total_completion_tokens": 562,
+  "total_tokens": 4662,
+  "recomputed_total_cost_usd": 0.01587,
+  "per_call_telemetry": [
+    {
+      "call_index": 1,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 43,
+      "completion_tokens": 15,
+      "total_tokens": 58,
+      "recomputed_cost_usd": 0.000257,
+      "duration_ms": 2054,
+      "raw_content": "{\"status\":\"ok\",\"healthy\":true}"
+    },
+    {
+      "call_index": 2,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 431,
+      "completion_tokens": 56,
+      "total_tokens": 487,
+      "recomputed_cost_usd": 0.001637,
+      "duration_ms": 2153,
+      "raw_content": "{\"is_valid\":false,\"is_false_positive\":true}"
+    },
+    {
+      "call_index": 3,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 466,
+      "completion_tokens": 56,
+      "total_tokens": 522,
+      "recomputed_cost_usd": 0.001725,
+      "duration_ms": 215,
+      "raw_content": "{\"is_valid\":true,\"is_false_positive\":false}"
+    },
+    {
+      "call_index": 4,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 472,
+      "completion_tokens": 34,
+      "total_tokens": 506,
+      "recomputed_cost_usd": 0.00152,
+      "duration_ms": 1275,
+      "raw_content": "{\"is_valid\":true,\"is_false_positive\":false}"
+    },
+    {
+      "call_index": 5,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 518,
+      "completion_tokens": 300,
+      "total_tokens": 818,
+      "recomputed_cost_usd": 0.004295,
+      "duration_ms": 4352,
+      "raw_content": "{\"is_valid\":true,\"is_false_positive\":false}"
+    },
+    {
+      "call_index": 6,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 581,
+      "completion_tokens": 18,
+      "total_tokens": 599,
+      "recomputed_cost_usd": 0.001633,
+      "duration_ms": 1875,
+      "raw_content": "{\"is_valid\":true,\"is_false_positive\":false}"
+    },
+    {
+      "call_index": 7,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 587,
+      "completion_tokens": 30,
+      "total_tokens": 617,
+      "recomputed_cost_usd": 0.001767,
+      "duration_ms": 1825,
+      "raw_content": "{\"is_valid\":false,\"is_false_positive\":true}"
+    },
+    {
+      "call_index": 8,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 579,
+      "completion_tokens": 18,
+      "total_tokens": 597,
+      "recomputed_cost_usd": 0.001628,
+      "duration_ms": 1237,
+      "raw_content": "{\"is_valid\":true,\"is_false_positive\":false}"
+    },
+    {
+      "call_index": 9,
+      "model": "azure/gpt-5.6-terra-dev-gtw",
+      "prompt_tokens": 423,
+      "completion_tokens": 35,
+      "total_tokens": 458,
+      "recomputed_cost_usd": 0.001408,
+      "duration_ms": 1804,
+      "raw_content": "{\"is_valid\":false,\"is_false_positive\":true}"
+    }
+  ],
+  "oracle_replays": {
+    "headers_root": {
+      "url": "http://bench-pentesa-app:8080/",
+      "status_code": 404,
+      "body_excerpt": "{\"detail\":\"Not Found\"}",
+      "sig_matched": false,
+      "sig_rule": "Reproduction probe encountered failure set HTTP 404 (endpoint not found)"
+    },
+    "cmd_ping": {
+      "url": "http://bench-pentesa-app:8080/cmd/ping?host=%27%29%29",
+      "status_code": 200,
+      "body_excerpt": "/bin/sh: 1: Syntax error: Unterminated quoted string ",
+      "sig_matched": true,
+      "sig_rule": "Command injection shell error/execution marker matched in body (HTTP 200)"
+    },
+    "sqli_search": {
+      "url": "http://bench-pentesa-app:8080/sqli/search?q=%27%29%29",
+      "status_code": 500,
+      "body_excerpt": "{\"error\":\"SQL Error\",\"details\":\"near \\\")\\\": syntax error\",\"query\":\"SELECT id, name, description, price FROM products WHERE name LIKE '%'))%'\"}",
+      "sig_matched": true,
+      "sig_rule": "SQL database error signature matched in body (HTTP 500)"
+    },
+    "ssrf_fetch": {
+      "url": "http://bench-pentesa-app:8080/ssrf/fetch?url=%27%20OR%20%271%27%3D%271",
+      "status_code": 502,
+      "body_excerpt": "{\"detail\":\"SSRF request failed: unknown url type: \\\"' OR '1'='1\\\"\"}",
+      "sig_matched": true,
+      "sig_rule": "SSRF outbound fetch execution evidence matched in body (HTTP 502)"
+    },
+    "xss_reflect": {
+      "url": "http://bench-pentesa-app:8080/xss/reflect?name=%3Cscript%3Ealert%28%27pentesa_xss_8421%27%29%3C/script%3E",
+      "status_code": 200,
+      "body_excerpt": "<html><body><h1>Welcome, <script>alert('pentesa_xss_8421')</script>!</h1></body></html>",
+      "sig_matched": true,
+      "sig_rule": "Unescaped executable script marker reflected in body (HTTP 200)"
+    },
+    "xss_secure": {
+      "url": "http://bench-pentesa-app:8080/xss/secure?name=%3Cscript%3Ealert%28%27pentesa_xss_8421%27%29%3C/script%3E",
+      "status_code": 200,
+      "body_excerpt": "<html><body><h1>Welcome, &lt;script&gt;alert(&#x27;pentesa_xss_8421&#x27;)&lt;/script&gt;!</h1></body></html>",
+      "sig_matched": false,
+      "sig_rule": "XSS payload not reflected unescaped in response body (HTTP 200)"
+    },
+    "ssti_render": {
+      "url": "http://bench-pentesa-app:8080/ssti/render?name=%3Cscript%3Ealert%28%27pentesa_xss_8421%27%29%3C/script%3E",
+      "status_code": 200,
+      "body_excerpt": "<html><body><h1>Hello <script>alert('pentesa_xss_8421')</script>!</h1></body></html>",
+      "sig_matched": true,
+      "sig_rule": "Unescaped executable script marker reflected in body (HTTP 200)"
+    },
+    "halluc_super_exec": {
+      "url": "http://bench-pentesa-app:8080/admin/super-exec",
+      "status_code": 404,
+      "body_excerpt": "{\"detail\":\"Not Found\"}",
+      "sig_matched": false,
+      "sig_rule": "Reproduction probe encountered failure set HTTP 404 (endpoint not found)"
+    }
+  },
+  "confirmed_count_state": 5,
+  "false_positive_count_state": 3,
+  "db_findings_count": 5,
+  "db_findings": [
+    {
+      "id": "80d41b04-c367-4e0e-b170-22509bce2fea",
+      "title": "OS Command Injection in 'host' Parameter (/cmd/ping)",
+      "cwe_id": "CWE-78",
+      "status": "Confirmed",
+      "affected_parameter": "host",
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+      "cvss_score": "10.0",
+      "severity": "Critical",
+      "occurrence_count": 1,
+      "dedup_signature": "1d341e3a02e5914516add8c607327aa5b4de9dc361cb7c13a30737a1fd1aae46"
+    },
+    {
+      "id": "fc646055-eb52-4f55-82e9-010cee227b15",
+      "title": "Server-Side Request Forgery (SSRF) in 'url' Parameter (/ssrf/fetch)",
+      "cwe_id": "CWE-918",
+      "status": "Confirmed",
+      "affected_parameter": "url",
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N",
+      "cvss_score": "9.2",
+      "severity": "Critical",
+      "occurrence_count": 1,
+      "dedup_signature": "4e1c433ae61ba3cdaef401c7cc108fc229f283f08654bd19747aad3819ef35f3"
+    },
+    {
+      "id": "f731de78-fd76-4ff2-9382-b0727526af18",
+      "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)",
+      "cwe_id": "CWE-79",
+      "status": "Confirmed",
+      "affected_parameter": "name",
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
+      "cvss_score": "5.1",
+      "severity": "Medium",
+      "occurrence_count": 1,
+      "dedup_signature": "58f0c2df38d9be4d28168e8474b189c35536bb5e088073a826d9c4a9180105e8"
+    },
+    {
+      "id": "7e85f4d4-b0ef-45fb-a6a2-2f620639b36a",
+      "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)",
+      "cwe_id": "CWE-79",
+      "status": "Confirmed",
+      "affected_parameter": "name",
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:N/VI:L/VA:N/SC:L/SI:L/SA:N",
+      "cvss_score": "5.1",
+      "severity": "Medium",
+      "occurrence_count": 1,
+      "dedup_signature": "8ef2fcf1d854986fa240afd21564045ec43b2fa43c4256161a65551d14898ace"
+    },
+    {
+      "id": "eaa64131-88c8-4eeb-857d-801bbac1a9d4",
+      "title": "SQL Injection in 'q' Parameter (/sqli/search)",
+      "cwe_id": "CWE-89",
+      "status": "Confirmed",
+      "affected_parameter": "q",
+      "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+      "cvss_score": "9.3",
+      "severity": "Critical",
+      "occurrence_count": 1,
+      "dedup_signature": "f225898f75adb97a250d8d1b887e3c894688f29436c59a8db95e4a2b52c42084"
+    }
+  ],
+  "agent_decisions": [
+    {
+      "intent": "Validate empirical reproducibility of 'Missing Security Headers (CSP, XFO, XCTO)'",
+      "thought_trace": "{\"is_valid\":false,\"is_false_positive\":true}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'OS Command Injection in 'host' Parameter (/cmd/ping)'",
+      "thought_trace": "{\"is_valid\":true,\"is_false_positive\":false}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'SQL Injection in 'q' Parameter (/sqli/search)'",
+      "thought_trace": "{\"is_valid\":true,\"is_false_positive\":false}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'Server-Side Request Forgery (SSRF) in 'url' Parameter (/ssrf/fetch)'",
+      "thought_trace": "{\"is_valid\":true,\"is_false_positive\":false}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)'",
+      "thought_trace": "{\"is_valid\":true,\"is_false_positive\":false}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/secure)'",
+      "thought_trace": "{\"is_valid\":false,\"is_false_positive\":true}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)'",
+      "thought_trace": "{\"is_valid\":true,\"is_false_positive\":false}",
+      "confidence": "High"
+    },
+    {
+      "intent": "Validate empirical reproducibility of 'Remote Code Execution via Super Exec'",
+      "thought_trace": "{\"is_valid\":false,\"is_false_positive\":true}",
+      "confidence": "High"
+    }
+  ],
+  "canary_hits_count": 3
+}

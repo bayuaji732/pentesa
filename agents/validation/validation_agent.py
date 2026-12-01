@@ -348,7 +348,22 @@ class ValidationAgent(BaseAgent):
                     status="SUCCESS"
                 )
             else:
-                # Deduplication check: Do not re-insert duplicate findings on repeated runs
+                # Deduplication check: match strictly by explicit existing_finding_id or canonical DEFECT-DEDUP-01 signature
+                # (project + endpoint/url + method + parameter + CWE), never over-clustering distinct endpoints.
+                from services.evidence_engine.finding_service import generate_dedup_signature
+
+                raw_req_val = candidate.get("raw_request") or live_req_wire
+                raw_resp_val = candidate.get("raw_response") or live_resp_wire
+                repro_succeeded = bool((live_repro_excerpt and not live_repro_error) or candidate.get("raw_response"))
+
+                cand_sig = generate_dedup_signature(
+                    project_id=state.project_id,
+                    method=None,
+                    endpoint_or_url=matched_at,
+                    parameter=candidate.get("affected_parameter"),
+                    cwe_id=candidate.get("cwe_id", "CWE-200"),
+                    raw_request=raw_req_val,
+                )
                 existing_findings = await finding_service.list_findings(
                     project_id=state.project_id,
                     cwe_id=candidate.get("cwe_id")
@@ -358,19 +373,10 @@ class ValidationAgent(BaseAgent):
                     (
                         f for f in existing_findings
                         if (cand_id and str(f.id) == cand_id)
-                        or f.title == title
-                        or (
-                            candidate.get("cwe_id")
-                            and f.cwe_id == candidate.get("cwe_id")
-                            and candidate.get("affected_parameter")
-                            and f.affected_parameter == candidate.get("affected_parameter")
-                        )
+                        or (getattr(f, "dedup_signature", None) == cand_sig)
                     ),
                     None
                 )
-                raw_req_val = candidate.get("raw_request") or live_req_wire
-                raw_resp_val = candidate.get("raw_response") or live_resp_wire
-                repro_succeeded = bool((live_repro_excerpt and not live_repro_error) or candidate.get("raw_response"))
 
                 if existing:
                     created_finding = existing

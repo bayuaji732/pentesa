@@ -197,6 +197,8 @@ async def safe_request(
                     except Exception as log_err:
                         logger.error(f"Failed to record redirect audit log: {log_err}")
 
+                setattr(resp, "redirect_chain", redirect_chain)
+                setattr(resp, "final_url", current_url)
                 return resp, redirect_note
 
         # Prepare for next hop

@@ -34,6 +34,51 @@ def test_cvss4_reference_vectors_against_first_spec():
     assert score3 == 5.1
     assert band3 == "Medium"
 
+    # Reference 4: FIRST CVSS v4.0 Spec Example - Zero impact (0.0 None)
+    v4 = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N"
+    score4, band4 = calculate_cvss4(v4)
+    assert score4 == 0.0
+    assert band4 == "None"
+
+    # Reference 5: FIRST CVSS v4.0 Spec Example - Local Low (Low band)
+    v5 = "CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N"
+    score5, band5 = calculate_cvss4(v5)
+    assert 0.1 <= score5 <= 3.9
+    assert band5 == "Low"
+
+    # Reference 6: FIRST CVSS v4.0 Spec Example - High (8.7 High)
+    v6 = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"
+    score6, band6 = calculate_cvss4(v6)
+    assert score6 == 8.7
+    assert band6 == "High"
+
+
+@pytest.mark.asyncio
+async def test_unknown_cwe_shows_not_rated_never_guessed(client, admin_token, test_project):
+    """Unknown CWEs must remain unrated (cvss_score=None, cvss_vector=None -> 'Not rated'), never a guessed vector."""
+    from packages.common.cvss_service import format_cvss_display
+
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    payload = {
+        "title": "Unmapped Custom Anomaly",
+        "description": "Custom finding with unmapped CWE",
+        "severity": "Low",
+        "status": "Detected",
+        "confidence": "Medium",
+        "cwe_id": "CWE-99999",
+        "detection_source": "manual",
+    }
+    resp = await client.post(
+        f"/api/v1/projects/{test_project.id}/findings",
+        json=payload,
+        headers=headers,
+    )
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["cvss_score"] is None
+    assert data["cvss_vector"] is None
+    assert format_cvss_display(data["cvss_score"], data["severity"], data["cvss_source"], data["cvss_vector"]) == "Not rated"
+
 
 def test_cwe_mapping_table():
     """Verify CWE mappings: known types return verified vectors; unknown types return None (Not rated)."""

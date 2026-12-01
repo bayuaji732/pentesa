@@ -1,0 +1,100 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 5 items
+
+tests/unit/test_finding_deduplication.py::test_dedup_signature_generation PASSED [ 20%]
+tests/unit/test_finding_deduplication.py::test_concurrent_identical_findings_ingestion PASSED [ 40%]
+tests/unit/test_finding_deduplication.py::test_different_endpoints_not_deduped PASSED [ 60%]
+tests/unit/test_finding_deduplication.py::test_redetecting_remediated_finding_reopens_with_history FAILED [ 80%]
+tests/unit/test_finding_deduplication.py::test_near_duplicates_and_tool_agnostic_signature FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_redetecting_remediated_finding_reopens_with_history ___________
+
+client = <httpx.AsyncClient object at 0x7c351463b650>
+admin_token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1YTAxN2ZiYi0wNGM3LTQ2NTYtOTJhZi0zMDg2YjkzMjQ1OGYiLCJpYXQiOjE3OTYwOTgz...2VzcyIsInJvbGUiOiJBRE1JTiIsImVtYWlsIjoiYWRtaW5fZjljN2VkQGV4YW1wbGUuY29tIn0.fj9AE30howqD6mtqn7wUsbdMKu5sr2gNJACFbBMgYKY'
+test_project = <database.models.project.Project object at 0x7c351467b170>
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7c35259cb7a0>
+
+    @pytest.mark.asyncio
+    async def test_redetecting_remediated_finding_reopens_with_history(client, admin_token, test_project, db_session):
+        """G7: Re-detecting a Remediated/FIXED/closed finding must reopen it, log a regression status history entry, and increment occurrence_count."""
+        from database.models.finding import FindingStatusHistory
+    
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        payload = {
+            "title": "SQL Injection on Search",
+            "description": "Error-based SQLi",
+            "severity": "Critical",
+            "status": "Confirmed",
+            "confidence": "High",
+            "cwe_id": "CWE-89",
+            "affected_parameter": "q",
+            "detection_source": "nuclei",
+            "raw_request": "GET /sqli/search?q=1%27 HTTP/1.1\r\nHost: target.lab\r\n\r\n",
+            "raw_response": "HTTP/1.1 500 Internal Server Error\r\n\r\nsyntax error",
+        }
+        r1 = await client.post(f"/api/v1/projects/{test_project.id}/findings", json=payload, headers=headers)
+        assert r1.status_code == 201
+        fid = uuid.UUID(r1.json()["id"])
+    
+        # Mark finding as Remediated (closed/fixed)
+        r_fix = await client.patch(
+            f"/api/v1/projects/{test_project.id}/findings/{fid}/status",
+            json={"status": "Remediated", "justification": "Developer applied parameterized query"},
+            headers=headers,
+        )
+        assert r_fix.status_code == 200
+        assert r_fix.json()["status"] == "Remediated"
+    
+        # Re-detect the exact same finding (even from a different tool -> no tool class in signature)
+        payload_redetect = dict(payload, detection_source="wstg_prober")
+        r2 = await client.post(f"/api/v1/projects/{test_project.id}/findings", json=payload_redetect, headers=headers)
+        assert r2.status_code in (200, 201)
+        data2 = r2.json()
+        assert data2["id"] == str(fid)
+        assert data2["occurrence_count"] == 2
+>       assert data2["status"] == "Confirmed", f"Expected reopened status 'Confirmed', got {data2['status']}"
+E       AssertionError: Expected reopened status 'Confirmed', got Remediated
+E       assert 'Remediated' == 'Confirmed'
+E         
+E         - Confirmed
+E         + Remediated
+
+tests/unit/test_finding_deduplication.py:199: AssertionError
+_______________ test_near_duplicates_and_tool_agnostic_signature _______________
+
+client = <httpx.AsyncClient object at 0x7c35146b0e00>
+admin_token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkOGIwNTY0Ny04MmNiLTQzZWMtOWZiZC0xNDg5M2U5ZGM3ZmIiLCJpYXQiOjE3OTYwOTgz...2VzcyIsInJvbGUiOiJBRE1JTiIsImVtYWlsIjoiYWRtaW5fZTU2ZDZiQGV4YW1wbGUuY29tIn0.m8ZkHbU1dli2Na_ZUaPqulUSW-uA3Ik146ggmsHjV1M'
+test_project = <database.models.project.Project object at 0x7c3514542240>
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7c35268be360>
+
+    @pytest.mark.asyncio
+    async def test_near_duplicates_and_tool_agnostic_signature(client, admin_token, test_project, db_session):
+        """G7: Near-duplicates (different parameter, endpoint, or CWE) stay separate; different tool on same signature dedups."""
+        headers = {"Authorization": f"Bearer {admin_token}"}
+        base = {
+            "title": "Finding",
+            "description": "Desc",
+            "severity": "High",
+            "cwe_id": "CWE-89",
+            "affected_parameter": "q",
+            "detection_source": "nuclei",
+            "raw_request": "GET /api/search?q=1 HTTP/1.1\r\nHost: target.lab\r\n\r\n",
+            "raw_response": "HTTP/1.1 500 error\r\n\r\n",
+        }
+        # 1. Base
+>       assert (await client.post(f"/api/v1/projects/{test_project.id}/findings", json=base, headers=headers)).status_code == 201
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/unit/test_finding_deduplication.py:227: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_finding_deduplication.py::test_redetecting_remediated_finding_reopens_with_history
+FAILED tests/unit/test_finding_deduplication.py::test_near_duplicates_and_tool_agnostic_signature
+========================= 2 failed, 3 passed in 25.26s =========================

@@ -1,9 +1,11 @@
 # ADR-010: Enterprise Single Sign-On (SSO) via OIDC and SAML 2.0 Architecture
 
-> **Status:** PROPOSED (Specification Phase — Documentation Only)  
-> **Date:** 2026-11-27  
+> **Status:** ACCEPTED (Target Wave: Phase 10 Enterprise Hardening)  
+> **Date:** 2026-11-27 (Updated 2026-12-01 for Gate 5)  
 > **Target Wave:** Phase 10 Enterprise Hardening  
 > **Auditors / Authors:** Principal Software Architect, Senior Security Engineer  
+
+**Decision:** **Adopt Enterprise Single Sign-On (SSO) via OpenID Connect (OIDC Authorization Code + PKCE) and SAML 2.0 with IdP group-to-role mapping (`ADMIN`, `LEAD`, `TESTER`, `VIEWER`), JIT provisioning, and a sealed break-glass emergency account, superseding local password/rate-limit controls (`DEFECT-AUTH-03`, `SEC-PWD-02`, `DEV-002`, `DEFECT-AUTH-04`) when SSO is active.**
 
 ---
 

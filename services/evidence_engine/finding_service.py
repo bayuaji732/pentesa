@@ -128,6 +128,35 @@ def generate_dedup_signature(
     return hashlib.sha256(sig_raw.encode("utf-8")).hexdigest()
 
 
+CLOSED_REOPEN_STATUSES = {"Remediated", "Retested", "Closed", "FIXED", "Fixed", "False Positive"}
+
+
+def _redact_url_or_none(value: Optional[str], custom_secrets: Optional[List[str]] = None) -> Optional[str]:
+    if not value:
+        return value
+    return redact_raw_stream(str(value), custom_secrets=custom_secrets)
+
+
+def _redact_redirect_chain(
+    chain: Optional[List[Dict[str, Any]]],
+    custom_secrets: Optional[List[str]] = None,
+) -> Optional[List[Dict[str, Any]]]:
+    if not chain or not isinstance(chain, list):
+        return chain
+    sanitized_hops: List[Dict[str, Any]] = []
+    for hop in chain:
+        if isinstance(hop, dict):
+            sanitized_hops.append({
+                k: (redact_raw_stream(v, custom_secrets=custom_secrets) if isinstance(v, str) else v)
+                for k, v in hop.items()
+            })
+        elif isinstance(hop, str):
+            sanitized_hops.append(redact_raw_stream(hop, custom_secrets=custom_secrets))
+        else:
+            sanitized_hops.append(hop)
+    return sanitized_hops
+
+
 class FindingService:
     """Service layer managing findings, evidence, status lifecycle, and false positives."""
 
@@ -185,6 +214,17 @@ class FindingService:
         body: Optional[str] = None
 
         for ev in (finding.evidence or []):
+            if getattr(ev, "original_request_url", None) and str(ev.original_request_url).lower().startswith(("http://", "https://")):
+                url = str(ev.original_request_url)
+                if ev.raw_request:
+                    parsed_method, _, parsed_hdrs, parsed_body = _parse_raw_http_request(ev.raw_request)
+                    method = parsed_method
+                    headers = parsed_hdrs
+                    body = parsed_body
+                else:
+                    method = "GET"
+                break
+
             if ev.raw_request:
                 parsed_method, req_target, parsed_hdrs, parsed_body = _parse_raw_http_request(ev.raw_request)
                 if req_target.lower().startswith(("http://", "https://")):
@@ -611,14 +651,35 @@ class FindingService:
         )
         existing = (await self.session.execute(dup_stmt)).scalar_one_or_none()
         if existing:
+            prev_status = existing.status
+            new_count = (existing.occurrence_count or 1) + 1
+            reopened_status = None
+            update_vals: Dict[str, Any] = {
+                "occurrence_count": Finding.occurrence_count + 1,
+                "updated_at": datetime.now(timezone.utc),
+            }
+            if prev_status in CLOSED_REOPEN_STATUSES:
+                reopened_status = "Detected" if prev_status == "False Positive" else "Confirmed"
+                update_vals["status"] = reopened_status
+
             await self.session.execute(
                 update(Finding)
                 .where(Finding.id == existing.id)
-                .values(
-                    occurrence_count=Finding.occurrence_count + 1,
-                    updated_at=datetime.now(timezone.utc)
-                )
+                .values(**update_vals)
             )
+            if reopened_status is not None:
+                self.session.add(
+                    FindingStatusHistory(
+                        finding_id=existing.id,
+                        previous_status=prev_status,
+                        new_status=reopened_status,
+                        changed_by=user_id,
+                        justification=(
+                            f"Regression detected: previously {prev_status} finding re-detected "
+                            f"(occurrence_count={new_count}); automatically reopened."
+                        ),
+                    )
+                )
             if payload.raw_request and payload.raw_response:
                 sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
                 sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
@@ -632,10 +693,10 @@ class FindingService:
                     reproduction_curl=repro_curl,
                     request_hash_sha256=compute_stream_hash(sanitized_req),
                     response_hash_sha256=compute_stream_hash(sanitized_resp),
-                    original_request_url=getattr(payload, "original_request_url", None),
-                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    original_request_url=_redact_url_or_none(getattr(payload, "original_request_url", None), custom_secrets),
+                    redirect_chain=_redact_redirect_chain(getattr(payload, "redirect_chain", None), custom_secrets),
                     expected_status_code=getattr(payload, "expected_status_code", None),
-                    final_destination_url=getattr(payload, "final_destination_url", None),
+                    final_destination_url=_redact_url_or_none(getattr(payload, "final_destination_url", None), custom_secrets),
                 )
                 self.session.add(evidence)
 
@@ -647,8 +708,11 @@ class FindingService:
                 project_id=project_id,
                 user_id=user_id,
                 details={
-                    "occurrence_count": existing.occurrence_count,
+                    "occurrence_count": new_count,
                     "dedup_signature": dedup_sig,
+                    "reopened": reopened_status is not None,
+                    "previous_status": prev_status,
+                    "new_status": reopened_status or prev_status,
                 },
                 ip_address=ip_address,
                 user_agent=user_agent
@@ -724,10 +788,10 @@ class FindingService:
                     reproduction_curl=repro_curl,
                     request_hash_sha256=compute_stream_hash(sanitized_req),
                     response_hash_sha256=compute_stream_hash(sanitized_resp),
-                    original_request_url=getattr(payload, "original_request_url", None) or resolved_url,
-                    redirect_chain=getattr(payload, "redirect_chain", None),
+                    original_request_url=_redact_url_or_none(getattr(payload, "original_request_url", None) or resolved_url, custom_secrets),
+                    redirect_chain=_redact_redirect_chain(getattr(payload, "redirect_chain", None), custom_secrets),
                     expected_status_code=getattr(payload, "expected_status_code", None),
-                    final_destination_url=getattr(payload, "final_destination_url", None),
+                    final_destination_url=_redact_url_or_none(getattr(payload, "final_destination_url", None), custom_secrets),
                 )
                 self.session.add(evidence)
 
@@ -772,17 +836,39 @@ class FindingService:
                     Finding.project_id == project_id,
                     Finding.dedup_signature == dedup_sig,
                 )
+                .with_for_update()
             )
             existing = (await self.session.execute(retry_stmt)).scalar_one_or_none()
             if existing:
+                prev_status = existing.status
+                new_count = (existing.occurrence_count or 1) + 1
+                reopened_status = None
+                update_vals: Dict[str, Any] = {
+                    "occurrence_count": Finding.occurrence_count + 1,
+                    "updated_at": datetime.now(timezone.utc),
+                }
+                if prev_status in CLOSED_REOPEN_STATUSES:
+                    reopened_status = "Detected" if prev_status == "False Positive" else "Confirmed"
+                    update_vals["status"] = reopened_status
+
                 await self.session.execute(
                     update(Finding)
                     .where(Finding.id == existing.id)
-                    .values(
-                        occurrence_count=Finding.occurrence_count + 1,
-                        updated_at=datetime.now(timezone.utc)
-                    )
+                    .values(**update_vals)
                 )
+                if reopened_status is not None:
+                    self.session.add(
+                        FindingStatusHistory(
+                            finding_id=existing.id,
+                            previous_status=prev_status,
+                            new_status=reopened_status,
+                            changed_by=user_id,
+                            justification=(
+                                f"Regression detected: previously {prev_status} finding re-detected "
+                                f"(occurrence_count={new_count}); automatically reopened."
+                            ),
+                        )
+                    )
                 if payload.raw_request and payload.raw_response:
                     sanitized_req = redact_raw_stream(payload.raw_request, custom_secrets=custom_secrets)
                     sanitized_resp = redact_raw_stream(payload.raw_response, custom_secrets=custom_secrets)
@@ -796,10 +882,10 @@ class FindingService:
                         reproduction_curl=repro_curl,
                         request_hash_sha256=compute_stream_hash(sanitized_req),
                         response_hash_sha256=compute_stream_hash(sanitized_resp),
-                        original_request_url=getattr(payload, "original_request_url", None),
-                        redirect_chain=getattr(payload, "redirect_chain", None),
+                        original_request_url=_redact_url_or_none(getattr(payload, "original_request_url", None), custom_secrets),
+                        redirect_chain=_redact_redirect_chain(getattr(payload, "redirect_chain", None), custom_secrets),
                         expected_status_code=getattr(payload, "expected_status_code", None),
-                        final_destination_url=getattr(payload, "final_destination_url", None),
+                        final_destination_url=_redact_url_or_none(getattr(payload, "final_destination_url", None), custom_secrets),
                     )
                     self.session.add(evidence)
 
@@ -811,8 +897,11 @@ class FindingService:
                     project_id=project_id,
                     user_id=user_id,
                     details={
-                        "occurrence_count": existing.occurrence_count,
+                        "occurrence_count": new_count,
                         "dedup_signature": dedup_sig,
+                        "reopened": reopened_status is not None,
+                        "previous_status": prev_status,
+                        "new_status": reopened_status or prev_status,
                     },
                     ip_address=ip_address,
                     user_agent=user_agent

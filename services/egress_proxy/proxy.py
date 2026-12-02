@@ -114,6 +114,7 @@ class EgressProxyServer:
         control_plane_token: str = "",
         ai_gateway_host: str = "",
         ai_gateway_port: int = 443,
+        ai_gateway_allowed_ips: Optional[Set[str]] = None,
         log_path: str = "/app/data/evidence/egress_proxy.jsonl",
         audit_api_url: Optional[str] = None,
         audit_callback: Optional[Callable[[Dict[str, Any]], Awaitable[None]]] = None,
@@ -126,6 +127,7 @@ class EgressProxyServer:
         self.control_plane_token = control_plane_token
         self.ai_gateway_host = strip_host_brackets(ai_gateway_host)
         self.ai_gateway_port = int(ai_gateway_port or 443)
+        self.ai_gateway_allowed_ips: Set[str] = set(ai_gateway_allowed_ips or set())
         self.log_path = Path(log_path)
         self.audit_api_url = audit_api_url
         self.audit_callback = audit_callback
@@ -137,6 +139,18 @@ class EgressProxyServer:
 
     async def start(self) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        # Pin exact AI gateway IP(s) at startup (K3: never a broad RFC1918 private-range allowance)
+        if self.ai_gateway_host and not self.ai_gateway_allowed_ips:
+            env_ips = os.getenv("PENTESA_AI_GATEWAY_ALLOWED_IPS", "").strip()
+            if env_ips:
+                self.ai_gateway_allowed_ips = {ip.strip() for ip in env_ips.split(",") if ip.strip()}
+            else:
+                import socket as _sock
+                try:
+                    infos = _sock.getaddrinfo(self.ai_gateway_host, self.ai_gateway_port, type=_sock.SOCK_STREAM)
+                    self.ai_gateway_allowed_ips = {info[4][0] for info in infos if info and info[4]}
+                except Exception as exc:
+                    logger.warning("Could not pre-pin AI gateway IP for %s: %s", self.ai_gateway_host, exc)
         self._proxy_server = await asyncio.start_server(
             self._handle_proxy_client, self.proxy_host, self.proxy_port
         )
@@ -448,8 +462,9 @@ class EgressProxyServer:
                     pinned_ip, pinned_fam = resolve_and_pin_host(
                         host,
                         port,
-                        allow_internal_networks=True,
-                        allowed_cidrs=["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+                        allow_internal_networks=bool(self.ai_gateway_allowed_ips),
+                        allowed_cidrs=[],
+                        explicitly_allowed_ips=self.ai_gateway_allowed_ips,
                     )
                 except PermissionError as exc:
                     await self._send_proxy_error(writer, 403, str(exc), job_id="control-plane", authority=authority, method=method)
@@ -598,13 +613,23 @@ class EgressProxyServer:
                     total_bytes += len(req_body)
                 await up_writer.drain()
 
-                while True:
-                    chunk = await asyncio.wait_for(up_reader.read(65536), timeout=timeout_s)
-                    if not chunk:
-                        break
-                    client_writer.write(chunk)
-                    await client_writer.drain()
-                    total_bytes += len(chunk)
+                resp_bytes = 0
+                async with asyncio.timeout(timeout_s):
+                    while True:
+                        chunk = await up_reader.read(min(65536, max(1024, max_body)))
+                        if not chunk:
+                            break
+                        if resp_bytes + len(chunk) > max_body:
+                            allowed_rem = max(0, max_body - resp_bytes)
+                            if allowed_rem > 0:
+                                client_writer.write(chunk[:allowed_rem])
+                                await client_writer.drain()
+                                total_bytes += allowed_rem
+                            break
+                        client_writer.write(chunk)
+                        await client_writer.drain()
+                        resp_bytes += len(chunk)
+                        total_bytes += len(chunk)
         finally:
             try:
                 up_writer.close()

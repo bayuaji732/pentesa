@@ -133,7 +133,7 @@ def is_ip_blocked(
         if not allow_internal_networks:
             return True, f"private/loopback IP {ip_obj} blocked (allow_internal_networks=False)"
         cidrs_list = list(allowed_cidrs)
-        if str(ip_obj) in explicitly_allowed_ips or _ip_in_cidrs(ip_obj, cidrs_list) or not cidrs_list:
+        if str(ip_obj) in explicitly_allowed_ips or _ip_in_cidrs(ip_obj, cidrs_list) or (not cidrs_list and not explicitly_allowed_ips):
             return False, "allowlisted internal IP"
         return True, f"private IP {ip_obj} not in job allowlisted CIDRs/IPs"
 

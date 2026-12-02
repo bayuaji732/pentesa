@@ -276,10 +276,12 @@ services:
       - pentesa-egress-net
 
   # ---------------------------------------------------------------------------
-  # 7. Pentesa Edge Reverse Proxy (ADR-011 C1: publishes 8000/3000 to host)
+  # 7. Pentesa Edge Reverse Proxy (ADR-011 C1/C6: publishes 8000/3000 to host)
+  # Digest-pinned nginx 1.27-alpine. Update note: refresh digest on nginx security releases via
+  # `docker pull nginx:1.27-alpine && docker image inspect --format '{{index .RepoDigests 0}}' nginx:1.27-alpine`.
   # ---------------------------------------------------------------------------
   edge:
-    image: nginx:1.27-alpine
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     container_name: pentesa-edge
     user: "101:101"
     command: ["nginx", "-g", "daemon off;"]

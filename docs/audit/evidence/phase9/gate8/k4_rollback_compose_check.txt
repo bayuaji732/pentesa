@@ -1,0 +1,1 @@
+rollback_compose_config_exit_code: 0

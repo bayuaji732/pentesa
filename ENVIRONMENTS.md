@@ -102,14 +102,14 @@ In accordance with ENV RULES v2, snapshot restores and pre-test backups have bee
 - **Test-Only Data:** The target `pentesa-prod` database contains only benchmark and evaluation data; no real client assets exist.
 - **Critical Asset Protection:** The sole asset requiring protection is `.env.production`. It must never be deleted, overwritten, or printed.
 - **Throwaway Entities:** Any test users and projects must use designated prefixes (`p6test-`, `p7test-`, `p8test-`). Projects must be deleted via API; users must be deactivated via API (due to `P3-API-01`).
-- **Network Boundaries:** Temporary bench/canary network attachments (`pentesa-bench-net`, `pentesa-canary-net`) are attached strictly during tests requiring them, detached immediately upon test completion, and verified detached via `docker inspect`.
+- **Network Boundaries (Updated Wave 2b / ADR-011):** `pentesa-internal` is configured with `internal: true` (zero default gateway). `pentesa-api`, `pentesa-worker`, `pentesa-web`, `pentesa-db`, and `pentesa-redis` reside strictly on `pentesa-internal` and NEVER attach to `pentesa-bench-net` or `pentesa-canary-net`. During benchmark cycles, **ONLY `pentesa-egress-proxy`** attaches to `pentesa-bench-net` (via `docker-compose.bench-attach.yml`), and **ZERO** production containers attach to `pentesa-canary-net`. Host access (`127.0.0.1:8000`, `127.0.0.1:3000`) is mediated by `pentesa-edge` (`nginx:1.27-alpine`).
 - **End-of-Step State Verification:**
   - Delete or deactivate all throwaway objects.
-  - Verify prod API healthy (`/healthz` 200, `/readyz` 200).
+  - Verify prod API healthy through edge (`http://127.0.0.1:8000/healthz` 200, UI `/login` 200).
   - Real admin login returns HTTP 200.
   - Default `admin@example.com` returns HTTP 401 Unauthorized.
   - `benchmark-admin` is verified inactive (`is_active = false`).
-  - `pentesa-api` and `pentesa-worker` are detached from `pentesa-bench-net` and `pentesa-canary-net`.
+  - `docker inspect` invariant: ONLY `pentesa-egress-proxy` may attach to `pentesa-bench-net`; `pentesa-api`, `pentesa-worker`, `pentesa-web`, `pentesa-db`, `pentesa-redis`, and `pentesa-edge` are NOT attached to `pentesa-bench-net` or `pentesa-canary-net`, and ZERO prod containers attach to `pentesa-canary-net`.
   - Live audit chain verified cryptographically.
 - **Disaster Recovery:** If `pentesa-prod` breaks beyond repair, the recovery procedure is:
   ```powershell

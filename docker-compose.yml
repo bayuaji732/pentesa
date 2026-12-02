@@ -43,8 +43,6 @@ services:
           pids: 200
     env_file:
       - .env.production
-    ports:
-      - "127.0.0.1:8000:8000"
     environment:
       - PENTESA_ENV=production
       - PENTESA_DEBUG=false
@@ -58,6 +56,12 @@ services:
       - PENTESA_BOOTSTRAP_ADMIN_PASSWORD=${PENTESA_BOOTSTRAP_ADMIN_PASSWORD:-}
       - PENTESA_REPORT_STORAGE_DIR=/app/data/reports
       - PENTESA_EVIDENCE_STORAGE_DIR=/app/data/evidence
+      - PENTESA_LAYER2_EGRESS_ENABLED=true
+      - PENTESA_EGRESS_PROXY_HOST=egress-proxy
+      - PENTESA_EGRESS_PROXY_PORT=3128
+      - PENTESA_EGRESS_CONTROL_URL=http://egress-proxy:3129
+      - PENTESA_EGRESS_CONTROL_SECRET=${PENTESA_EGRESS_CONTROL_SECRET:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
+      - PENTESA_EGRESS_CONTROL_TOKEN=${PENTESA_EGRESS_CONTROL_TOKEN:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -112,6 +116,12 @@ services:
       - PENTESA_BOOTSTRAP_ADMIN_PASSWORD=${PENTESA_BOOTSTRAP_ADMIN_PASSWORD:-}
       - PENTESA_REPORT_STORAGE_DIR=/app/data/reports
       - PENTESA_EVIDENCE_STORAGE_DIR=/app/data/evidence
+      - PENTESA_LAYER2_EGRESS_ENABLED=true
+      - PENTESA_EGRESS_PROXY_HOST=egress-proxy
+      - PENTESA_EGRESS_PROXY_PORT=3128
+      - PENTESA_EGRESS_CONTROL_URL=http://egress-proxy:3129
+      - PENTESA_EGRESS_CONTROL_SECRET=${PENTESA_EGRESS_CONTROL_SECRET:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
+      - PENTESA_EGRESS_CONTROL_TOKEN=${PENTESA_EGRESS_CONTROL_TOKEN:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -150,8 +160,6 @@ services:
           cpus: '1.0'
           memory: 1024M
           pids: 150
-    ports:
-      - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       - API_INTERNAL_URL=http://api:8000
@@ -224,6 +232,85 @@ services:
     networks:
       - pentesa-internal
 
+  # ---------------------------------------------------------------------------
+  # 6. Pentesa Scope-Aware Egress Proxy (ADR-011 / NI-03)
+  # ---------------------------------------------------------------------------
+  egress-proxy:
+    build:
+      context: .
+      dockerfile: services/egress_proxy/Dockerfile
+    container_name: pentesa-egress-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+          pids: 100
+    env_file:
+      - .env.production
+    environment:
+      - EGRESS_PROXY_PORT=3128
+      - EGRESS_CONTROL_PORT=3129
+      - PENTESA_EGRESS_CONTROL_SECRET=${PENTESA_EGRESS_CONTROL_SECRET:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
+      - PENTESA_EGRESS_CONTROL_TOKEN=${PENTESA_EGRESS_CONTROL_TOKEN:-${JWT_SECRET:-${PENTESA_SECRET_KEY:?}}}
+      - PENTESA_EGRESS_AUDIT_API_URL=http://api:8000/api/v1/internal/egress/audit
+      - PENTESA_EGRESS_LOG_PATH=/app/data/evidence/egress_proxy.jsonl
+    volumes:
+      - pentesa-evidence:/app/data/evidence
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3129/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pentesa-internal
+      - pentesa-egress-net
+
+  # ---------------------------------------------------------------------------
+  # 7. Pentesa Edge Reverse Proxy (ADR-011 C1: publishes 8000/3000 to host)
+  # ---------------------------------------------------------------------------
+  edge:
+    image: nginx:1.27-alpine
+    container_name: pentesa-edge
+    user: "101:101"
+    command: ["nginx", "-g", "daemon off;"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,uid=101,gid=101
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./infrastructure/edge/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks:
+      - pentesa-edge-net
+      - pentesa-internal
+
 volumes:
   pentesa-pgdata:
   pentesa-redisdata:
@@ -233,4 +320,11 @@ volumes:
 networks:
   pentesa-internal:
     name: pentesa-internal
+    driver: bridge
+    internal: true
+  pentesa-egress-net:
+    name: pentesa-egress-net
+    driver: bridge
+  pentesa-edge-net:
+    name: pentesa-edge-net
     driver: bridge

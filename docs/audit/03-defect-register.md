@@ -21,7 +21,7 @@
 
 | Defect ID | Severity | Category | Component / Path | Title | Status | Remediation Commit / Target |
 |---|---|---|---|---|---|---|
-| **NI-03** | **P0-KNOWN** | Scope / Egress | `integrations/nuclei/`, `integrations/ffuf/` | Tool Subprocess Redirect Egress Breach | Open (Lab-Only, Hardened; ADR-011 Proposed) | `5cede9b` / `aac2f64` (FIX-08) / `docs/audit/adr/ADR-011-egress-control.md` (Option A proposed; awaiting approval) |
+| **NI-03** | **P0-KNOWN** | Scope / Egress | `services/egress_proxy/`, `integrations/nuclei/`, `integrations/ffuf/` | Tool Subprocess Redirect Egress Breach | **Closed (Wave 2b)** | `ADR-011` Accepted (`adr011-accepted`), `pentesa-egress-proxy` + `pentesa-edge` + `internal: true`, `ni03_live_verification.json` |
 | **SEC-RED-01** | **P0** | Scope / Egress | `packages/common/http_client.py`, `services/execution_engine/tools/http_client.py` | Python-Layer HTTP Client Redirect Scope Bypass | **Closed** | `e888ab1` (FIX-01) |
 | **SEC-KEY-01** | **P0** | Cryptography | `packages/common/security.py`, `apps/api/main.py` | `derive_aes_key()` Fails Open to Static Master Key Literal | **Closed** | `b3c1e1b` (FIX-02) |
 | **SEC-PWD-01** | **P1** | Authentication | `database/seeds/seed_data.py`, `apps/api/main.py` | Unconditional Seeding of Static Admin & Default Database Passwords | **Closed** | `a709a7c` (FIX-03) |

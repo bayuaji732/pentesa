@@ -315,10 +315,14 @@ class ValidationAgent(BaseAgent):
                 host_hdr = parsed_matched.netloc or (parsed_matched.hostname or "")
                 t_start = time.time()
                 try:
-                    async with httpx.AsyncClient(
+                    from packages.common.http_client import project_egress_httpx_client
+                    async with project_egress_httpx_client(
+                        session=self.session,
+                        project_id=state.project_id,
+                        target_url=matched_at,
+                        transport=self.get_http_transport(),
                         timeout=httpx.Timeout(3.0, connect=1.5),
                         verify=False,
-                        transport=self.get_http_transport(),
                     ) as client:
                         r_live, _ = await safe_request(
                             client=client,

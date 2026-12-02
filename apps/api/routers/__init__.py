@@ -12,6 +12,7 @@ from apps.api.routers.tools import router as tools_router
 from apps.api.routers.findings import router as findings_router
 from apps.api.routers.agents import router as agents_router
 from apps.api.routers.reports import router as reports_router
+from apps.api.routers.internal_egress import router as internal_egress_router
 
 __all__ = [
     "auth_router",
@@ -25,7 +26,8 @@ __all__ = [
     "tools_router",
     "findings_router",
     "agents_router",
-    "reports_router"
+    "reports_router",
+    "internal_egress_router",
 ]
 
 

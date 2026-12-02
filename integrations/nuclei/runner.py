@@ -75,6 +75,10 @@ class NucleiRunner(BaseToolWrapper):
         clamped_req_timeout = max(1, min(30, int(req_timeout)))
         argv.extend(["-timeout", str(clamped_req_timeout)])
 
+        proxy_url = options.get("proxy_url") or os.getenv("PENTESA_JOB_PROXY_URL")
+        if proxy_url:
+            argv.extend(["-proxy", str(proxy_url)])
+
         # NI-03 Interim Hardening: strictly ensure redirect-following flags are never present
         clean_argv = [a for a in argv if a not in ("-follow-redirects", "-fr", "-r")]
         return clean_argv

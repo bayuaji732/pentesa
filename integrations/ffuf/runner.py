@@ -72,6 +72,10 @@ class FfufRunner(BaseToolWrapper):
         if filter_status:
             argv.extend(["-fc", ",".join(str(s) for s in filter_status)])
 
+        proxy_url = options.get("proxy_url") or os.getenv("PENTESA_JOB_PROXY_URL")
+        if proxy_url:
+            argv.extend(["-x", str(proxy_url)])
+
         # NI-03 Interim Hardening: strictly ensure redirect-following and recursion flags are never present
         clean_argv = [a for a in argv if a not in ("-r", "-recursion")]
         return clean_argv

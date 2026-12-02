@@ -20,7 +20,8 @@ from apps.api.routers import (
     scope_router,
     tools_router,
     users_router,
-    wstg_router
+    wstg_router,
+    internal_egress_router,
 )
 from database.session import AsyncSessionLocal, close_db, init_db
 from database.seeds.seed_data import seed_initial_data
@@ -266,6 +267,7 @@ app.include_router(findings_router)
 app.include_router(agents_router)
 app.include_router(reports_router)
 app.include_router(audit_router)
+app.include_router(internal_egress_router)
 
 
 # Global Exception Handlers

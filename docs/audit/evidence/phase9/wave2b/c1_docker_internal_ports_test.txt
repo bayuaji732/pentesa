@@ -1,0 +1,25 @@
+﻿# C1 Empirical Scratch Test: Docker internal: true + Host Port Publishing
+# Date: 2026-12-02T10:32:21.9408246+07:00
+--- docker compose up -d ---
+ Image nginx:1.27-alpine Pulling 
+ Image nginx:1.27-alpine Pulled 
+ Network c1-scratch_only_internal Creating 
+ Network c1-scratch_only_internal Created 
+ Container c1-scratch-webtest-1 Creating 
+ Container c1-scratch-webtest-1 Created 
+ Container c1-scratch-webtest-1 Starting 
+ Container c1-scratch-webtest-1 Started 
+exit_code: 0
+--- docker compose ps ---
+NAME                   IMAGE               COMMAND                  SERVICE   CREATED         STATUS                  PORTS
+c1-scratch-webtest-1   nginx:1.27-alpine   "/docker-entrypoint.…"   webtest   3 seconds ago   Up Less than a second   80/tcp
+--- curl http://127.0.0.1:18999/ ---
+curl: (7) Failed to connect to 127.0.0.1:18999 after 26 ms: Could not connect to server
+curl_exit_code: 7
+--- docker compose down -v ---
+ Container c1-scratch-webtest-1 Stopping 
+ Container c1-scratch-webtest-1 Stopped 
+ Container c1-scratch-webtest-1 Removing 
+ Container c1-scratch-webtest-1 Removed 
+ Network c1-scratch_only_internal Removing 
+ Network c1-scratch_only_internal Removed 

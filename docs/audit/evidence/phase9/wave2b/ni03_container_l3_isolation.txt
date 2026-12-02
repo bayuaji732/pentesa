@@ -1,0 +1,28 @@
+﻿# Wave 2b Live Container Isolation & Edge Verification (NI03-TC-01)
+# Date: 2026-12-02T11:07:16.5691525+07:00
+=== 1. pentesa-internal Internal flag ===
+true
+=== 2. Direct curl from pentesa-api to 1.1.1.1 (no proxy) ===
+curl: (7) Failed to connect to 1.1.1.1 port 80 after 0 ms: Couldn't connect to server
+exit_code: 7
+=== 3. Direct curl from pentesa-worker to 1.1.1.1 (no proxy) ===
+curl: (7) Failed to connect to 1.1.1.1 port 80 after 0 ms: Couldn't connect to server
+exit_code: 7
+=== 4. Direct curl from pentesa-api to bench-pentesa-app:8080 (no proxy) ===
+curl: (6) Could not resolve host: bench-pentesa-app
+exit_code: 6
+=== 5. Direct curl from pentesa-worker to bench-pentesa-app:8080 (no proxy) ===
+curl: (6) Could not resolve host: bench-pentesa-app
+exit_code: 6
+=== 6. Direct DNS lookup for example.com from pentesa-worker ===
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/usr/local/lib/python3.12/socket.py", line 978, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno -3] Temporary failure in name resolution
+exit_code: 1
+=== 7. Host access via pentesa-edge (127.0.0.1:8000/healthz and 127.0.0.1:3000/login) ===
+{"status":"ok","service":"pentesa-api"}
+curl: (23) client returned ERROR on write of 9864 bytes
+edge_web_login_http:200

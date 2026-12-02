@@ -4,6 +4,7 @@
 > **Status:** Approved for Implementation  
 > **Deployment Pattern:** Local-First, Sovereign Docker Compose Composition  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Authoritative deployment compose file is root `docker-compose.yml` (`infrastructure/docker-compose.prod.yml` is quarantined/retired, `COMP-STALE-01`). All core services (`api`, `worker`, `web`, `db`, `redis`) run on `pentesa-internal` (`internal: true`) with enforced `mem_limit`/`cpus`/`pids_limit` (`DEFECT-INFRA-01`); external ingress is served exclusively by `pentesa-edge` (digest-pinned `nginx:1.27-alpine`, `127.0.0.1:8000` & `:3000`); all outbound traffic routes through `pentesa-egress-proxy` (`ADR-011`). See [`docs/ENVIRONMENTS.md`](ENVIRONMENTS.md).
 
 ---
 

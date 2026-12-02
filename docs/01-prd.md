@@ -4,6 +4,7 @@
 > **Last Updated:** 2026-11-03  
 > **Status:** Approved for Architecture & Design  
 > **Target Release:** Pentesa v1.0 (Local-First MVP)  
+> **ADR-006 Reconciliation (2026-12-02):** See [`docs/audit/09-technical-debt.md`](audit/09-technical-debt.md) for the authoritative Implemented vs. Planned matrix and [`docs/audit/adr/README.md`](audit/adr/README.md) for ADRs `001`–`011`. Implemented: Custom Async DAG (7 concrete agents), `pentesa-egress-proxy` + `pentesa-edge` (`ADR-011`), ReportLab PDF-only reports (`ADR-008`), CVSS v4.0 (`ADR-009`), Alembic migrations (`ADR-007`), Next.js 15.5.24 (`ADR-005`). Post-audit planned: LangGraph + PostgresSaver (`ADR-001`), Celery/Redis worker decoupling, sliding-window circuit breaker 15%/30s (`ADR-003`), keyset cursor pagination (`ADR-004`), Enterprise SSO (`ADR-010`), Tier-2 tools (`ADR-002`). **Status: Lab-use only; production readiness is NOT claimed.**
 
 ---
 

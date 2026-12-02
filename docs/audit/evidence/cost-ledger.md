@@ -26,7 +26,9 @@
 | **Phase 9 Wave 2a (W5)** | Post-Wave-2a H1 Seeded E2E Regression Check (`w5_h1_after.md`) | Live Gateway | $1.00 / 30,000 | 9,936 | $0.0754 | 7.54% | COMPLETED |
 | **Phase 9 Gate 7 (J1)** | 3x Seeded `pentesa-bench` Deterministic Probing (`j1_3x_e2e_raw.json` + 1 aborted scope-config run) | Live Gateway | $1.50 / 45,000 | 42,867 | $0.3073 | 20.49% | COMPLETED |
 | **Phase 9 Wave 2b (NI-03)** | 3x Seeded `pentesa-bench` E2E Through Egress Proxy (`wave2b_3x_e2e_raw.json`) | Live Gateway | $1.50 / 45,000 | 37,938 | $0.2619 | 17.46% | COMPLETED |
-| **TOTAL** | **Entire Campaign (Phases 2–9 Wave 2b)** | **Mixed** | **$36.00 / 1,030,000** | **385,913** | **$2.8945** | **8.04%** | **WITHIN CAP** |
+| **Phase 9 Gate 8 & Wave 2c** | Egress Hardening, Fail-Closed Live Checks, Next.js 15.5.24 Upgrade | No LLM Calls | $0.00 / 0 | 0 | $0.0000 | 0.00% | COMPLETED |
+| **Phase 10 Final Assessment** | Health Gate + 11 Final-State Benchmark Runs Across All 6 Targets (`p10_e2e_summary.json`, hard abort < 90k) | Live Gateway | $3.00 / 90,000 | 82,862 | $0.6556 | 21.85% ($)/92.07% (tok) | COMPLETED (Hard Abort < Cap) |
+| **TOTAL** | **Entire Campaign (Phases 2–10 Final)** | **Mixed** | **$39.00 / 1,120,000** | **468,775** | **$3.5501** | **9.10%** | **WITHIN CAP** |
 
 ---
 

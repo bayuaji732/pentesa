@@ -1,0 +1,38 @@
+[
+  {
+    "id": "1cfad808-efd6-4862-a66e-10cabd50e05e",
+    "title": "SQL Injection in Product Search Parameter",
+    "description": "Error-based SQL injection confirmed on /rest/products/search?q= returning database syntax details or HTTP 500.",
+    "severity": "Critical",
+    "status": "Confirmed",
+    "validation_status": "Confirmed",
+    "cwe_id": "CWE-89",
+    "wstg_id": "WSTG-INPV-05",
+    "owasp_category": null,
+    "endpoint": null,
+    "method": null,
+    "affected_parameter": "q",
+    "parameter": "q",
+    "cvss_score": "9.3",
+    "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+    "cvss_version": "4.0",
+    "cvss_source": "ESTIMATED",
+    "detection_source": "check_runner",
+    "reproduction_curl": "curl -i -s \"http://bench-juiceshop:3000/rest/products/search?q=%27%29%29\"",
+    "remediation": null,
+    "confidence": "Confirmed",
+    "evidence": [
+      {
+        "id": "426ad922-ec69-4a92-9cc1-05e70b7d9f8c",
+        "raw_request": "GET /rest/products/search?q=%27%29%29 HTTP/1.1\r\nHost: bench-juiceshop:3000\r\n\r\n",
+        "raw_response": "HTTP/1.1 500\r\n\r\n<html>\n  <head>\n    <meta charset='utf-8'> \n    <title>Error: SQLITE_ERROR: near &quot;)&quot;: syntax error</title>\n    <style>* {\n  margin: 0;\n  padding: 0;\n  outline: 0;\n}\n\nbody {\n  padding: 80px 100px;\n  font: 13px \"Helvetica Neue\", \"Lucida Grande\", \"Arial\";\n  background: #ECE9E9 -webkit-gradient(linear, 0% 0%, 0% 100%, from(#fff), to(#ECE9E9));\n  background: #ECE9E9 -moz-linear-gradient(top, #fff, #ECE9E9);\n  background-repeat: no-repeat;\n  color: #555;\n  -webkit-font-smoothing: antialiased;\n}\nh1, h2 {\n  font-size: 22px;\n  color: #343434;\n}\nh1 em, h2 em {\n  padding: 0 5px;\n  font-weight: normal;\n}\nh1 {\n  font-size: 60px;\n}\nh2 {\n  margin-top: 10px;\n}\nul li {\n  list-style: none;\n}\n#stacktrace {\n  margin-left: 60px;\n}\n</style>\n  </head>\n  <body>\n    <div id=\"wrapper\">\n      <h1>OWASP Jui",
+        "request_hash_sha256": "3f7add33786b087e3ced7e1c5edbb1048a5976087629d9aac262efaac72a7ea9",
+        "response_hash_sha256": "44496371a09d23786b53b8ce3e4d08a36f9d1219f32107481b2888e094710306",
+        "reproduction_curl": "curl -i -s \"http://bench-juiceshop:3000/rest/products/search?q=%27%29%29\"",
+        "original_request_url": "http://bench-juiceshop:3000/rest/products/search?q=%27%29%29",
+        "final_destination_url": null,
+        "expected_status_code": null
+      }
+    ]
+  }
+]

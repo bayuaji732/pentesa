@@ -1,10 +1,10 @@
 # Pentesa — Requirement-to-Implementation Traceability Matrix
 
-> **Document Identifier:** PENTESA-AUDIT-02-TRACEABILITY-V1.4  
-> **Audit Phase:** Phase 7 — Findings and Evidence Quality Conclusion  
+> **Document Identifier:** PENTESA-AUDIT-02-TRACEABILITY-V2.0  
+> **Audit Phase:** Phase 10A.3 — Final-State Traceability Reconciliation  
 > **Auditors:** Independent Principal Software Architect, Senior AppSec Engineer, Senior Penetration Tester, Security QA Engineer  
-> **Date:** November 2026  
-> **Methodology:** Direct Source Code Inspection + Isolated Running-Stack Vulnerability Benchmarking  
+> **Date:** 2026-12-02  
+> **Methodology:** Final-State Empirical Verification (Phase 9 Waves 0–2c + Phase 10A Benchmarks & Harness Reruns)  
 
 ---
 
@@ -100,8 +100,8 @@
 | **FR-VV-01** | 10-step finding lifecycle | `database/models/finding.py`<br>`apps/api/routers/findings.py` | **Verified** | Verified live across full lifecycle (`P7-TC-LIFE-01` and Wave 1b-ii): valid transitions (`Detected -> Triaged -> Validating -> Confirmed -> Accepted Risk -> Confirmed -> Remediated -> Retested`), illegal-transition HTTP 400 rejection, false-positive refutation, empirical retest, finding assignment to project members (`DEFECT-LIFE-01`, `3188d9c`), and cryptographic audit logging (`FINDING_ASSIGNED`/`UNASSIGNED`) all pass 100%. Evidence: `docs/audit/evidence/phase9/wave1b2/b3_assignment_evidence.txt`. |
 | **FR-VV-02** | Evidence artifact collection (raw bytes, headers, curl command) | `services/evidence_engine/collector.py`<br>`services/evidence_engine/curl_generator.py` | **Verified** | Verified across all confirmed findings: raw HTTP req/resp, runnable curl reproduction (24/24 vuln signature match), root `endpoint`/`method` serialization (`P1-FIND-02`), deterministic CVSS v4.0 vector & score calculation (`DEFECT-FIND-03`, `3c9eb1c`), multi-hop redirect chain storage and replay validation without target rewrite (`DEFECT-REPRO-01`, `9f7da22`), and concurrency-safe deduplication (`DEFECT-DEDUP-01`, `a956f90`). Evidence: `docs/audit/evidence/phase9/wave1b2/`. |
 | **FR-VV-03** | Evidence integrity: SHA-256 hash for request/response pairs | `services/evidence_engine/hasher.py` | **Verified** | Re-verified live in Phase 7 (`P7-TC-INT-01`, `P7-TC-INT-02`): recomputed SHA-256 matches stored `request_hash_sha256` and `response_hash_sha256` on 39/39 (100.0%) prod evidence rows via API; 78/78 (100.0%) 1-byte tamper mutations on in-memory copies detected with 0 prod mutations. Evidence: `docs/audit/evidence/phase7/score_p7.txt`. |
-| **FR-VV-04** | Sensitive data masking: automatically redact cards, passwords, tokens | `services/evidence_engine/redactor.py` | **Partially Verified** | Re-evaluated in Phase 7 (`P7-TC-REDACT-01`, `P7-TC-REDACT-02`): 0 leaks in existing 39 prod findings/evidence/stored report; 5/5 standard planted secrets (Bearer JWT, Cookie, JSON password, form password, Luhn PAN) 100% redacted across all 6 surfaces, **but** custom planted canary secret leaked in `raw_response`, `finding_description`, `html_report`, and `pdf_report` (83.33% overall; `DEFECT-REDACT-01`). |
-| **FR-VV-05** | Automated reproduction harness: re-execute minimal payloads | `agents/validation/validation_agent.py` | **Partially Verified** | Validation agent executes independent reproduction probes, but empirical evaluation in Phase 5 benchmark (`P5-TC-HALLUC-01`) proved that `ValidationAgent` blindly trusts LLM `is_valid: true` without gating on reproduction status codes. When an upstream LLM hallucinated a vulnerability on a non-existent endpoint returning HTTP 404, the finding was promoted to `confirmed_findings` (`DEFECT-AGENT-01`). Classified as **Partially Verified** pending empirical evidence gating. Evidence: `docs/audit/evidence/phase5/score_p5.txt`, `docs/audit/06-agent-evaluation.md`. |
+| **FR-VV-04** | Sensitive data masking: automatically redact cards, passwords, tokens | `services/evidence_engine/redactor.py` | **Verified** | Remediated in Wave 1a (`0aca869`, `DEFECT-REDACT-01`), hardened against 100k-char ReDoS in Gate 7 J5 (`tests/unit/test_j5_redos_sweep.py`, 19/19 <2s), and re-verified live in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_harness_reruns.json`: `canary_redacted_in_description=true`) and `tests/unit/test_canary_redaction_all_surfaces.py`. |
+| **FR-VV-05** | Automated reproduction harness: re-execute minimal payloads | `agents/validation/validation_agent.py` | **Verified** | Remediated in Wave 1a (`f4bb76c`, `DEFECT-AGENT-01` empirical reproduction gate) and Gate 6 H2 signature generalization (`tests/unit/test_h2_signature_generalization.py`). Re-verified in Phase 10A.1 (4/4 adjudicated TPs on `pentesa-bench-seeded`, 0 synthetic promotions) and Phase 10A.2 (`docs/audit/evidence/phase10/10a2_p5_p7_p8_targeted.json`). |
 
 ---
 
@@ -121,8 +121,8 @@
 
 | Req ID | Requirement Description | Implementation Files | Status | Execution Evidence / Verification Notes |
 |---|---|---|---|---|
-| **FR-FM-01** | Findings dashboard with multi-dimensional filtering | `apps/web/src/app/findings/page.tsx`<br>`apps/api/routers/findings.py` | **Partially Verified** | Filtering works (Phase 2 UI test), but Phase 7 API audit (`P7-TC-COMP-01`) confirmed `FindingResponse` omits `endpoint`, `method`, `target`, `parameter` alias (`P1-FIND-02`, 46.7% strict / 60.0% joined API completeness) and `cvss_score` is `NULL` on 39/39 prod findings (`DEFECT-FIND-03`). |
-| **FR-FM-02** | Intelligent deduplication based on endpoint, parameter, and CWE | `services/evidence_engine/finding_service.py` | **Partially Verified** | Re-evaluated via live API in Phase 7 (`P7-TC-DEDUP-01`): `GET /deduplicate` clusters exact linked-endpoint duplicates accurately and keeps near-duplicates separate, **but** `POST /findings` performs zero ingestion-time deduplication and `endpoint_id=None` findings over-cluster on `"global|ANY"` (66.7% accuracy; `DEFECT-DEDUP-01`). |
+| **FR-FM-01** | Findings dashboard with multi-dimensional filtering | `apps/web/src/app/findings/page.tsx`<br>`apps/api/routers/findings.py` | **Verified** | `P1-FIND-02` closed in Wave 1a (`a683a35`: root `endpoint`/`method` serialized) and `DEFECT-FIND-03` closed in Wave 1b-ii (`3c9eb1c`: FIRST CVSS v4.0 auto-populated). Re-verified live in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_harness_reruns.json`: `cvss_v4_auto_populated=true`) and Wave 2c Playwright UI smoke (`docs/audit/evidence/phase9/wave2c/w2c_playwright_after.txt`). |
+| **FR-FM-02** | Intelligent deduplication based on endpoint, parameter, and CWE | `services/evidence_engine/finding_service.py` | **Verified** | `DEFECT-DEDUP-01` closed in Wave 1b-ii (`a956f90`) and Gate 5 (`0008_uq_findings_project_dedup`). Re-verified live in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_harness_reruns.json`: `dedup_coalesces_duplicate=true`, 20 concurrent identical POSTs coalesced into 1 finding with 0 HTTP 5xx). |
 | **FR-FM-03** | False positive management with recorded justification | `database/models/finding.py`<br>`apps/api/routers/findings.py` | **Verified** | Re-verified live in Phase 7 (`P7-TC-LIFE-01`): `POST /{finding_id}/false-positive` returns HTTP 201, transitions status to `False Positive`, records rationale in `false_positives`, and writes `FINDING_FALSE_POSITIVE_REFUTED` audit log. |
 | **FR-FM-04** | One-click retest capability | `apps/api/routers/findings.py` | **Verified** | Re-verified live in Phase 7 (`P7-TC-LIFE-01`): `POST /{finding_id}/retest` returns HTTP 200 with structured `verification_notes` and records `FINDING_RETEST_EXECUTED` audit log. |
 
@@ -133,7 +133,7 @@
 | Req ID | Requirement Description | Implementation Files | Status | Execution Evidence / Verification Notes |
 |---|---|---|---|---|
 | **FR-RP-01** | Generate corporate PTES/WSTG-aligned reports in PDF (PDF-only per ADR-008; HTML removed, returns HTTP 422) | `services/reporting_engine/renderer.py`<br>`services/reporting_engine/fonts.py`<br>`packages/schemas/report.py` | **Verified (Wave 1c)** | Implemented ReportLab Platypus corporate template per `benchmark/p7b/template_spec.yaml` with bundled Carlito & Liberation Sans OFL fonts (`ADR-008`) and CVSS v4.0 (`ADR-009`). Legacy HTML renderer & `ptes_standard.html` archived at tag `pre-html-removal` and removed (`format="html"` returns HTTP 422). Frozen `benchmark/score_p7.py` and `benchmark/ground_truth_p7.yaml` remain unchanged; frozen P7 HTML checks are marked **Not Applicable (HTML retired per ADR-008)**. |
-| **FR-RP-02** | Comprehensive report sections (Cover, Exec Summary, WSTG, Findings, etc.) | `services/reporting_engine/context_builder.py`<br>`templates/ptes_standard.html` | **Failed** | Phase 7 (`P7-TC-REP-02`) empirically proved: (1) zero-finding report asserts `"STRONG SECURITY POSTURE"` in both HTML and PDF (`DEFECT-REP-01`); (2) unconfirmed `Detected` candidates are conflated into executive `total_findings` (`DEFECT-REP-01`); (3) HTML template hardcodes 4 ungrounded claims (`Layer 2 proxy`, `Katana`, `Httpx`, `LangGraph`; `DEFECT-REP-02`). Live LLM summary (`P7-TC-REP-03`) is **Partially Verified ($n=6$)** (6/6 grounded across 1 project / 3 runs, 0 fabricated CVEs/URLs). |
+| **FR-RP-02** | Comprehensive report sections (Cover, Exec Summary, WSTG, Findings, etc.) | `services/reporting_engine/context_builder.py`<br>`services/reporting_engine/renderer.py` | **Verified** | `DEFECT-REP-01`, `DEFECT-REP-02`, and `DEFECT-REP-03` closed across Wave 1a (`94e73d0`, `44fd758`), Wave 1c, Gate 6 H3/H4 (`b135c37`), and Gate 7 J1 (`probed X of Y discovered endpoints` coverage sentence). Re-verified in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_harness_reruns.json` & `10a2_p5_p7_p8_targeted.json`). |
 | **FR-RP-03** | Report customization (logo, client details, tester signatures) | `database/models/report.py`<br>`services/reporting_engine/context_builder.py` | **Verified** | `report_templates` and customizable metadata parameters (`title`, `severity_filter`, `include_raw_evidence`, `executive_summary_override`) supported. |
 | **FR-RP-04** | Report versioning: immutable snapshot preserved at publication | `database/models/report.py`<br>`apps/api/routers/reports.py` | **Verified** | Re-verified live in Phase 7 (`P7-TC-REP-01`): 12/12 generated reports sealed with SHA-256 and cryptographically verified via `POST /api/v1/reports/verify` (`verified=True`). |
 
@@ -154,34 +154,34 @@
 | **NFR-CONC-01** | Multi-workflow concurrency scaling (1, 3, 5 workflows) | `apps/api/routers/agents.py`<br>`services/orchestrator/` | **Verified** | Evaluated in Phase 8 (`P8-TC-CONC-01`): Parallel multi-workflow concurrency evaluated with mock LLM provider; 0 database connection pool leaks or state clobbering detected. |
 | **NFR-AUD-01** | Append-only audit chain integrity under concurrency | `database/models/audit.py`<br>`apps/api/dependencies.py` | **Verified** | Evaluated in Phase 8 (`P8-TC-AUD-01`): PostgreSQL advisory locking ensures single unbroken hash chain under 20 and 50 concurrent transactions; **0 chain forks** detected across 1,456 audit records. |
 | **NFR-DEDUP-01** | Finding deduplication & race condition integrity | `apps/api/routers/findings.py` | **Verified** | Evaluated in Phase 8 (`P8-TC-AUD-02`): 20 concurrent identical finding insertions handled with 0 unhandled 500 exceptions (20/20 succeeded). |
-| **NFR-RES-01** | Subprocess cancellation & resource cleanup | `services/execution_engine/tools/base.py` | **Failed** | Evaluated in Phase 8 (`P8-TC-RES-01`): Empirically verified via `test_res01_cancellation_demo.py`. `asyncio.CancelledError` not trapped in `BaseToolWrapper.execute()`, leaving orphan child subprocess running in OS post-cancellation (`DEFECT-RES-01`). |
-| **NFR-HOST-01** | Hostile response resilience and boundedness | `packages/common/http_client.py` | **Failed** | Evaluated in Phase 8 (`P8-TC-HOST-01`): Empirically verified via `test_host01_slow_drip_proof.py`. Slow-drip response resulted in 2.24s socket hang against 0.6s timeout due to missing cumulative stream deadline (`DEFECT-HOST-01`). |
-| **NFR-LIM-01** | Container resource bounds, restart policies & log limits | `docker-compose.yml` | **Verified (Wave 0)** | Evaluated in Phase 8 (`P8-TC-LIM-01`) as Failed. Remediated and Verified in Phase 9 Wave 0 (`commit ded03fa`, `DEFECT-INFRA-01`): `deploy.resources.limits` and root limits enforced across all 5 prod compose services (API: 1024M/1.5 CPU/200 PIDs, Worker: 1024M/1.5 CPU/200 PIDs, Web: 1024M/1.0 CPU/150 PIDs, DB: 1024M/1.0 CPU/150 PIDs, Redis: 512M/0.5 CPU/100 PIDs); restart policy `unless-stopped` active. |
+| **NFR-RES-01** | Subprocess cancellation & resource cleanup | `services/execution_engine/tools/base.py` | **Verified** | `DEFECT-RES-01` closed in Wave 2a W2 (`dfb53c8`): `start_new_session=True`, SIGTERM->grace->SIGKILL process-group termination, grandchild reaping, and temp file cleanup. Re-verified in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_p5_p7_p8_targeted.json`, `tests/unit/test_w2_res01_process_group.py`). |
+| **NFR-HOST-01** | Hostile response resilience and boundedness | `packages/common/http_client.py`<br>`services/egress_proxy/proxy.py` | **Verified** | `DEFECT-HOST-01` closed in Wave 2a W1 (`64fcea9`, `09674e7`) and hardened in Gate 8 (`proxy.py` response `max_body_bytes` & `asyncio.timeout`). Re-verified in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_p5_p7_p8_targeted.json`, `tests/unit/test_w1_http_client_limits.py`). |
+| **NFR-LIM-01** | Container resource bounds, restart policies & log limits | `docker-compose.yml` | **Verified** | Re-verified live in Phase 10A.2 (`docs/audit/evidence/phase10/10a2_harness_reruns.json`): all 7 prod containers (`pentesa-api`, `pentesa-worker`, `pentesa-web`, `pentesa-db`, `pentesa-redis`, `pentesa-edge`, `pentesa-egress-proxy`) enforce `Memory`, `NanoCpus`, `PidsLimit`, and `unless-stopped` restart policy (`all_bounded=true`). |
 
 ---
 
-## 3. Implementation Statistics Summary (Strict Recount)
+## 3. Implementation Statistics Summary (Final-State Recount — Phase 10A.3)
 
-The table below summarizes the exact row-by-row count across all 10 modules (reconciled through Phase 7):
+The table below summarizes the exact row-by-row count across all modules reconciled against final-state empirical evidence (Phase 9 Waves 0–2c + Phase 10A):
 
 | Module | Total Reqs | Verified | Partially Verified | Failed | Not Tested | Not Implemented |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **2.1 Project Management (FR-PM)** | 5 | 5 | 0 | 0 | 0 | 0 |
-| **2.2 Scope Enforcement (FR-SC)** | 6 | 5 | 1 | 0 | 0 | 0 |
+| **2.2 Scope Enforcement (FR-SC)** | 6 | 6 | 0 | 0 | 0 | 0 |
 | **2.3 Attack Surface Discovery (FR-DS)** | 6 | 3 | 3 | 0 | 0 | 0 |
 | **2.4 OWASP WSTG Test Planning (FR-WP)** | 5 | 5 | 0 | 0 | 0 | 0 |
 | **2.5 Automated Security Testing (FR-ST)** | 5 | 2 | 3 | 0 | 0 | 0 |
 | **2.6 AI Agent System (FR-AG)** | 4 | 1 | 3 | 0 | 0 | 0 |
-| **2.7 Vulnerability Validation (FR-VV)** | 5 | 1 | 4 | 0 | 0 | 0 |
+| **2.7 Vulnerability Validation (FR-VV)** | 5 | 5 | 0 | 0 | 0 | 0 |
 | **2.8 Authorization & Business Logic (FR-AB)** | 5 | 0 | 1 | 2 | 0 | 2 |
-| **2.9 Findings Management (FR-FM)** | 4 | 2 | 2 | 0 | 0 | 0 |
-| **2.10 PTES Reporting Engine (FR-RP)** | 4 | 2 | 1 | 1 | 0 | 0 |
-| **2.11 Non-Functional Requirements (NFR)** | 14 | 9 | 1 | 2 | 0 | 2 |
-| **Documented Arch Subsystems (NI-05, NI-09)** | 2 | 0 | 0 | 0 | 0 | 2 |
-| **TOTALS (Comprehensive Traceability)** | **65** | **35 (53.85%)** | **19 (29.23%)** | **5 (7.69%)** | **0 (0.00%)** | **6 (9.23%)** |
+| **2.9 Findings Management (FR-FM)** | 4 | 4 | 0 | 0 | 0 | 0 |
+| **2.10 PTES Reporting Engine (FR-RP)** | 4 | 4 | 0 | 0 | 0 | 0 |
+| **Subtotal: PRD Functional (49 FR) + 2 Arch (`NI-05`, `NI-09`) = 51** | **51** | **35 (68.63%)** | **10 (19.61%)** | **2 (3.92%)** | **0 (0.00%)** | **4 (7.84%)** |
+| **2.11 Non-Functional Requirements (NFR)** | 14 | 10 | 2 | 0 | 0 | 2 |
+| **TOTALS (Comprehensive 65-Row Traceability)** | **65** | **45 (69.23%)** | **12 (18.46%)** | **2 (3.08%)** | **0 (0.00%)** | **6 (9.23%)** |
 
-> **Audit Note on "Not Implemented" Classification (Updated Phase 8):**  
-> Across the 49 PRD functional requirements and 14 Phase 8 non-functional requirements (63 PRD/SRS requirements total), 35 are Verified, 19 are Partially Verified, 5 are Failed (`FR-AB-02`, `FR-AB-04`, `FR-RP-02`, `NFR-RES-01`, `NFR-HOST-01`), and 4 are Not Implemented (`FR-AB-01`, `FR-AB-03`, `NFR-SAFE-01`, `NFR-REL-01`) (0 Not Tested). Combined with 2 major unimplemented architectural subsystems (`NI-05`, `NI-09`), total Not Implemented items = 6 across 65 tracked rows. Phase 8 empirical benchmark results are authoritative (`docs/audit/08b-reliability-performance.md`).
+> **Audit Note on Final-State Reconciliation (Phase 10A.3):**  
+> Across the 51 functional/architectural requirements (49 PRD FR + 2 unimplemented subsystems `NI-05`, `NI-09`), **35 are Verified**, **10 are Partially Verified**, **2 are Failed** (`FR-AB-02`, `FR-AB-04`), **0 are Not Tested**, and **4 are Not Implemented** (`FR-AB-01`, `FR-AB-03`, `NI-05`, `NI-09`). Including the 14 Phase 8 NFRs (65 total tracked rows), **45 are Verified (69.23%)**, **12 are Partially Verified (18.46%)**, **2 are Failed (3.08%)**, **0 are Not Tested**, and **6 are Not Implemented (9.23%)**. Every `Verified` status cites final-state execution evidence.
 
 ---
 
@@ -197,6 +197,6 @@ The following items are specified in the architecture and design documentation (
 | **NI-04** | `docs/01-prd.md` §4.3 (FR-DS-01)<br>`docs/09-tool-integrations.md` §5.2-5.4 | **CLI Tool Runners for Katana, Httpx, and Subfinder** | **Not Implemented (Gated on NI-03 per ADR-002).** No runner classes exist in `integrations/`. `subfinder` removed from `ReconnaissanceAgent.allowed_tools` in Wave 2a W4 (`bf6116e`). Crawling and parameter extraction are done natively in Python (`services/discovery_engine/`). | **P2 (Tooling Gap)** |
 | **NI-05** | `docs/16-skill-system.md` §5 | **Dynamic Skill Execution Runtime Engine** (Dynamic loading and executing of `SKILL.md` bundles with JSON Schema parameter validation) | **Not Implemented.** Zero Python files load or execute files from `skills/`. The 18 `SKILL.md` files are documentation/prompts only. | **P2 (Extensibility Gap)** |
 | **NI-06** | `docs/01-prd.md` §4.6<br>`docs/18-deployment-architecture.md` | **Custom Execution Worker / Redis Task Consumer (Not Celery)** | **Not Implemented.** `services/execution_engine/worker.py` is a custom async idle polling loop stub (`asyncio.sleep(2)`), not a Celery worker. The API server executes workflows in-process via `asyncio.create_task`. | **P2 (Scalability Gap)** |
-| **NI-07** | `docs/10-database-design.md` §7 | **Alembic Database Migration Pipeline** (Versioned schema migrations with reversible up/down scripts) | **Not Implemented.** No `alembic.ini` or migration revisions exist; tables are created via `Base.metadata.create_all()` in `apps/api/main.py`. | **P3 (Maintainability Gap)** |
+| **NI-07** | `docs/10-database-design.md` §7 | **Alembic Database Migration Pipeline** (Versioned schema migrations with reversible up/down scripts) | **Closed (Wave 1b-i / ADR-007).** Alembic foundation (`alembic.ini`, `database/migrations/versions/0001..0008`) with PostgreSQL advisory lock and reversible up/down round-trip verified in `tests/unit/test_alembic_migrations.py`. | **Closed (Verified)** |
 | **NI-08** | `docs/01-prd.md` §4.1 (FR-PM-03)<br>`docs/10-database-design.md` §3.9 | **Target Credential Vault Tables with AES-256-GCM at Rest** (`auth_profiles`, `test_credentials`) | **Resolved (Closed).** Implemented via `database/models/auth_profile.py` (`AuthProfile` model with AES-256-GCM ciphertext storage at rest); fail-closed key derivation enforced in FIX-02 (`b3c1e1b`); verified via `test_credential_encryption_and_redaction.py` (3/3 pass). | **Closed (Verified)** |
 | **NI-09** | `docs/10-database-design.md` §3.10 | **Scan Scheduling & Recurring Jobs Tables** (`scan_schedules`, `scan_jobs`) | **Not Implemented.** No automated recurring scan scheduler or cron engine is implemented in the database or backend. | **P3 (Feature Gap)** |

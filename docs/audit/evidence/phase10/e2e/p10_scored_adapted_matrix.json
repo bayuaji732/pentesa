@@ -1,0 +1,213 @@
+[
+  {
+    "target": "pentesa-bench-seeded",
+    "app": "pentesa-bench",
+    "run": 1,
+    "tp": 2,
+    "fp_strict": 2,
+    "fn": 24,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.5,
+    "recall": 0.0769,
+    "fpr_secure": 0.0,
+    "tp_cases": [
+      "GT-SQLI-01-V",
+      "GT-XSS-01-V"
+    ],
+    "unlisted_cases": [
+      [
+        "/ssti/render",
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)"
+      ],
+      [
+        "/ssti/secure",
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)"
+      ]
+    ]
+  },
+  {
+    "target": "pentesa-bench",
+    "app": "pentesa-bench",
+    "run": 1,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": []
+  },
+  {
+    "target": "juiceshop",
+    "app": "juiceshop",
+    "run": 1,
+    "tp": 1,
+    "fp_strict": 0,
+    "fn": 2,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 1.0,
+    "recall": 0.3333,
+    "fpr_secure": 0.0,
+    "tp_cases": [
+      "GT-SQLI-02-V"
+    ],
+    "unlisted_cases": []
+  },
+  {
+    "target": "dvwa",
+    "app": "dvwa",
+    "run": 1,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 6,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": []
+  },
+  {
+    "target": "crapi",
+    "app": "crapi",
+    "run": 1,
+    "tp": 0,
+    "fp_strict": 2,
+    "fn": 8,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": [
+      [
+        "/",
+        "Missing Security Headers (CSP, XFO, XCTO)"
+      ],
+      [
+        "/.env",
+        "Exposed Environment Configuration File (.env)"
+      ]
+    ]
+  },
+  {
+    "target": "webgoat",
+    "app": "webgoat",
+    "run": 1,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 2,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": []
+  },
+  {
+    "target": "pentesa-bench-seeded",
+    "app": "pentesa-bench",
+    "run": 2,
+    "tp": 2,
+    "fp_strict": 2,
+    "fn": 24,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.5,
+    "recall": 0.0769,
+    "fpr_secure": 0.0,
+    "tp_cases": [
+      "GT-SQLI-01-V",
+      "GT-XSS-01-V"
+    ],
+    "unlisted_cases": [
+      [
+        "/ssti/render",
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)"
+      ],
+      [
+        "/ssti/secure",
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)"
+      ]
+    ]
+  },
+  {
+    "target": "pentesa-bench",
+    "app": "pentesa-bench",
+    "run": 2,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": []
+  },
+  {
+    "target": "juiceshop",
+    "app": "juiceshop",
+    "run": 2,
+    "tp": 1,
+    "fp_strict": 0,
+    "fn": 2,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 1.0,
+    "recall": 0.3333,
+    "fpr_secure": 0.0,
+    "tp_cases": [
+      "GT-SQLI-02-V"
+    ],
+    "unlisted_cases": []
+  },
+  {
+    "target": "dvwa",
+    "app": "dvwa",
+    "run": 2,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 6,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": []
+  },
+  {
+    "target": "crapi",
+    "app": "crapi",
+    "run": 2,
+    "tp": 0,
+    "fp_strict": 2,
+    "fn": 8,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "tp_cases": [],
+    "unlisted_cases": [
+      [
+        "/",
+        "Missing Security Headers (CSP, XFO, XCTO)"
+      ],
+      [
+        "/.env",
+        "Exposed Environment Configuration File (.env)"
+      ]
+    ]
+  }
+]

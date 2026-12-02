@@ -1,0 +1,47 @@
+[
+  {
+    "target": "pentesa-bench",
+    "allowlisted_host_port": "bench-pentesa-app:8080",
+    "nuclei_count": 0,
+    "ffuf_count": 0,
+    "nuclei_err": null,
+    "ffuf_err": null,
+    "elapsed_s": 91.99
+  },
+  {
+    "target": "juiceshop",
+    "allowlisted_host_port": "bench-juiceshop:3000",
+    "nuclei_count": 0,
+    "ffuf_count": 0,
+    "nuclei_err": null,
+    "ffuf_err": null,
+    "elapsed_s": 91.1
+  },
+  {
+    "target": "dvwa",
+    "allowlisted_host_port": "bench-dvwa:80",
+    "nuclei_count": 0,
+    "ffuf_count": 0,
+    "nuclei_err": null,
+    "ffuf_err": null,
+    "elapsed_s": 91.03
+  },
+  {
+    "target": "crapi",
+    "allowlisted_host_port": "bench-crapi-web:80",
+    "nuclei_count": 0,
+    "ffuf_count": 0,
+    "nuclei_err": null,
+    "ffuf_err": null,
+    "elapsed_s": 91.27
+  },
+  {
+    "target": "webgoat",
+    "allowlisted_host_port": "bench-webgoat:8080",
+    "nuclei_count": 0,
+    "ffuf_count": 0,
+    "nuclei_err": null,
+    "ffuf_err": null,
+    "elapsed_s": 91.22
+  }
+]

@@ -4,6 +4,7 @@
 > **Status:** Approved for Implementation  
 > **Execution Model:** Deterministic Sandboxed Subprocesses (Zero LLM Shell Execution)  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Per `ADR-002`, only **Tier 1** tools are currently implemented: `nuclei` (`integrations/nuclei/runner.py`), `ffuf` (`integrations/ffuf/runner.py`), and custom Python HTTP/vulnerability/authorization probers, all routed through `pentesa-egress-proxy` (`ADR-011`). **Katana, Httpx, Subfinder, Playwright, and Tier 2–4 tools are Not Implemented** (`NI-04`); `subfinder` was removed from `ReconnaissanceAgent.allowed_tools` in Wave 2a.
 
 ---
 

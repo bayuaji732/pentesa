@@ -1,0 +1,10 @@
+﻿{
+  "content": "OK",
+  "prompt_tokens": 18,
+  "completion_tokens": 4,
+  "total_tokens": 22,
+  "model": "azure/gpt-5.6-terra-dev-gtw",
+  "duration_ms": 562,
+  "configured_provider": "litellm",
+  "configured_model": "azure/gpt-5.6-terra-dev-gtw"
+}

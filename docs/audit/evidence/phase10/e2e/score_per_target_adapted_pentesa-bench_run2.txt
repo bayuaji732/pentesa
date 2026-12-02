@@ -1,0 +1,34 @@
+{
+  "target_app": "pentesa-bench",
+  "scoring_mode": "SCHEMA_ADAPTED (P1-FIND-02 compensated)",
+  "ground_truth_summary": {
+    "target_total_cases": 42,
+    "target_vulnerable_cases": 26,
+    "target_secure_cases": 16,
+    "distinct_wstg_categories": 16
+  },
+  "detection_metrics": {
+    "true_positives": 0,
+    "false_positives_strict": 0,
+    "false_negatives": 26,
+    "secure_cases_false_positives": 0,
+    "unlisted_findings_count": 0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0,
+    "false_positive_rate_secure": 0.0
+  },
+  "wstg_metrics": {
+    "executed_wstg_tests": 26,
+    "applicable_target_wstg_tests": 16,
+    "total_catalog_tests": 106,
+    "wstg_target_coverage_pct": 162.5,
+    "wstg_catalog_coverage_pct": 24.53
+  },
+  "details": {
+    "tp_cases": [],
+    "fn_cases_count": 26,
+    "secure_fp_cases": [],
+    "unlisted_cases": []
+  }
+}

@@ -4,6 +4,7 @@
 > **Status:** Approved for Implementation  
 > **Security Tier:** Critical (Zero Out-of-Scope Packets Mandate)  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Dual-layer scope enforcement is **Implemented & Verified (Wave 2b / Gate 8, `ADR-011`)**: Layer 1 application scope validation + DNS pinning (`services/scope_engine/`, `packages/common/http_client.py`) and Layer 2/3 network isolation via `pentesa-internal` (`internal: true`) + `pentesa-egress-proxy` (per-job push allowlist, per-connection DNS re-resolution & IP pinning, exact AI-gateway IP pinning, `EGRESS_DENIED`/`EGRESS_SUMMARY` hash-chained audit logging).
 
 ---
 

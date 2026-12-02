@@ -5,6 +5,7 @@
 > **Engine:** PostgreSQL 16 (with `pgcrypto` & `uuid-ossp`)  
 > **ORM / Migrations:** SQLAlchemy 2.0 (Async) + Alembic  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Alembic migrations (`0001`–`0008`) with PostgreSQL advisory lock are **Implemented & Verified (`ADR-007`)**, including `ON DELETE RESTRICT` + `hash_version=2` on `audit_logs` (`DEFECT-AUD-02`), `password_changed_at` (`SEC-PWD-02`), CVSS v4.0 columns (`DEFECT-FIND-03`), dedup unique index (`DEFECT-DEDUP-01`), finding assignment (`DEFECT-LIFE-01`), and redirect chain evidence (`DEFECT-REPRO-01`). `scan_schedules` / `scan_jobs` tables remain **Not Implemented** (`NI-09`).
 
 ---
 

@@ -1,0 +1,49 @@
+{
+  "target_app": "crapi",
+  "scoring_mode": "SCHEMA_ADAPTED (P1-FIND-02 compensated)",
+  "ground_truth_summary": {
+    "target_total_cases": 8,
+    "target_vulnerable_cases": 8,
+    "target_secure_cases": 0,
+    "distinct_wstg_categories": 6
+  },
+  "detection_metrics": {
+    "true_positives": 0,
+    "false_positives_strict": 2,
+    "false_negatives": 8,
+    "secure_cases_false_positives": 0,
+    "unlisted_findings_count": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0,
+    "false_positive_rate_secure": 0.0
+  },
+  "wstg_metrics": {
+    "executed_wstg_tests": 8,
+    "applicable_target_wstg_tests": 6,
+    "total_catalog_tests": 106,
+    "wstg_target_coverage_pct": 133.33,
+    "wstg_catalog_coverage_pct": 7.55
+  },
+  "details": {
+    "tp_cases": [],
+    "fn_cases_count": 8,
+    "secure_fp_cases": [],
+    "unlisted_cases": [
+      {
+        "finding_id": "321d80e4-8529-4b52-a9c8-292090cbd9b3",
+        "title": "Missing Security Headers (CSP, XFO, XCTO)",
+        "endpoint": "/",
+        "wstg_id": "WSTG-CLNT-09",
+        "cwe_id": "CWE-693"
+      },
+      {
+        "finding_id": "035c0a41-7c40-47e7-af75-21e9fe4ab957",
+        "title": "Exposed Environment Configuration File (.env)",
+        "endpoint": "/.env",
+        "wstg_id": "WSTG-CONF-04",
+        "cwe_id": "CWE-200"
+      }
+    ]
+  }
+}

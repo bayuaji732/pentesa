@@ -1,0 +1,48 @@
+{
+  "P5_agent_plumbing": {
+    "name": "P5",
+    "files": [
+      "tests/unit/test_validation_agent_empirical_gate.py",
+      "tests/unit/test_agent_allowlist_enforcement.py",
+      "tests/unit/test_j1_deterministic_probing.py",
+      "tests/unit/test_w4_recon_allowlist.py",
+      "tests/unit/test_workflow_supervisor.py",
+      "tests/unit/test_specialized_agents.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 36.92,
+    "summary": "31 passed in 34.19s",
+    "stderr": ""
+  },
+  "P7_findings_reporting": {
+    "name": "P7",
+    "files": [
+      "tests/unit/test_finding_endpoint_fields.py",
+      "tests/unit/test_finding_deduplication.py",
+      "tests/unit/test_finding_assignment.py",
+      "tests/unit/test_cvss_v4.py",
+      "tests/unit/test_canary_redaction_all_surfaces.py",
+      "tests/unit/test_wave1c_api_pdf_only.py",
+      "tests/unit/test_wave1c_renderer.py",
+      "tests/unit/test_reporting_safety_and_status.py",
+      "tests/unit/test_h3_pdf_markup_injection.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 25.24,
+    "summary": "34 passed in 21.96s",
+    "stderr": ""
+  },
+  "P8_hostile_cancellation": {
+    "name": "P8",
+    "files": [
+      "tests/unit/test_w1_http_client_limits.py",
+      "tests/unit/test_w2_res01_process_group.py",
+      "tests/unit/test_infra_01_compose_limits.py",
+      "tests/unit/test_audit_chain.py"
+    ],
+    "exit_code": 0,
+    "elapsed_s": 12.17,
+    "summary": "14 passed, 2 warnings in 9.07s",
+    "stderr": ""
+  }
+}

@@ -1,6 +1,13 @@
 # Mission: Independent Product Verification, Security Validation & Pentest Effectiveness Assessment
 
 ## STATUS (read first)
+**Phases 1 through 10 (Final Assessment) are COMPLETE.**
+- Completed remediation waves & gates on `main`: Wave 0 (`wave0-final`), Wave 1a (`wave1a-gate3`), Wave 1b-i (`wave1b1-complete`), Wave 1b-ii (`wave1b2-complete`), Wave 1c (`wave1c-gate`), Wave 2a (`wave2a-complete`, `wave2a-gate7`), Wave 2b (`adr011-accepted`, `wave2b-complete`, `wave2b-gate`), Wave 2c (`wave2c-complete`), and Phase 10 (`audit-final`, `phase10-complete`).
+- **Final Assessment:** See `docs/audit/11-final-assessment.md`, reconciled traceability in `docs/audit/02-requirement-traceability.md` (45/65 Verified, 12 Partially Verified, 2 Failed, 0 Not Tested, 6 Not Implemented), technical debt & Implemented-vs-Planned matrix in `docs/audit/09-technical-debt.md`, ADR index in `docs/audit/adr/README.md`, and the plan-only cleanup register in `docs/audit/evidence/hygiene/final-purge-plan.md`.
+- **Classification:** Lab-use only; production readiness is NOT claimed. Awaiting user approval on `final-purge-plan.md` (no deletions or git history rewrites executed) and post-audit Wave 3 / Enterprise SSO (`ADR-010`) scheduling.
+
+<details>
+<summary>Historical Wave 1b Status Notes</summary>
 Phases 1 through 8, Phase 9 Wave 0, Phase 9 Wave 1a (tag `wave1a-gate3`), Phase 9 Wave 1b-i (tag `wave1b1-complete`), and Phase 9 Wave 1b-ii (tag `wave1b2-complete`) are complete:
 - Wave 1b-i Deliverables:
   1. Alembic database migration foundation with baseline schema and advisory lock (`0001_initial_schema`, commit `475e7d6`, ADR-007).
@@ -14,6 +21,7 @@ Phases 1 through 8, Phase 9 Wave 0, Phase 9 Wave 1a (tag `wave1a-gate3`), Phase 
   4. `DEFECT-REPRO-01`: Multi-hop redirect chain storage, expected status validation, non-rewriting replay preservation (`0007_evidence_repro_fields`, commit `9f7da22`).
   5. Acceptance & Stack Verification: Scratch PostgreSQL migrations (0004-0007) verified with downgrade/upgrade round trip. Production stack verified: 183 audit records cryptographically valid from genesis (0 broken links), zero 5xx, all throwaways deactivated. Merged to `main` and tagged `wave1b2-complete`.
 - Remaining for Wave 2: `NI-03` (Layer-2 egress, P0-KNOWN), `DEFECT-AUTH-02` (`P4-AUTH-01`, multi-identity & credential vault disconnection in AGT-07), `DEFECT-DEP-01` (P1, reachable High/Critical advisories in `next@14.2.18`), `DEFECT-SAFE-01` (P2, circuit breaker 15%/30s), `DEFECT-SCAL-01` (P2, keyset cursor pagination), `DEFECT-RES-01` (P2, subprocess cancellation cleanup), `DEFECT-HOST-01` (P2, slow-drip timeout), `DEFECT-AUTH-03` (P2, login rate limiting), `P3-API-01` (admin user delete). Post-audit roadmap: `DEFECT-REL-01`, `DEFECT-BUSL-01`, `DEFECT-CHAIN-01`. Work ONE wave per session and stop for approval. Awaiting user approval to proceed to Wave 2.
+</details>
 
 ## Audit deviations
 - **Approved Hotfix (`DEFECT-API-02`, tag `hotfix-api-02`, commit `a6e772b`, branch `hotfix/defect-api-02`):**

@@ -1,0 +1,21 @@
+docs/audit/evidence/phase2/MANIFEST.sha256: OK=39 FAIL=0
+docs/audit/evidence/phase3/MANIFEST.sha256: OK=109 FAIL=1 (['MISMATCH:cost-log.md'])
+docs/audit/evidence/phase4/MANIFEST.sha256: OK=30 FAIL=0
+docs/audit/evidence/phase5/MANIFEST.sha256: OK=5 FAIL=0
+docs/audit/evidence/phase6/MANIFEST.sha256: OK=32 FAIL=0
+docs/audit/evidence/phase7/MANIFEST.sha256: OK=14 FAIL=0
+docs/audit/evidence/phase8/MANIFEST.sha256: OK=10 FAIL=0
+docs/audit/evidence/phase9/MANIFEST.sha256: OK=2 FAIL=0
+docs/audit/evidence/phase9/gate5/MANIFEST.sha256: OK=16 FAIL=0
+docs/audit/evidence/phase9/gate6/MANIFEST.sha256: OK=12 FAIL=0
+docs/audit/evidence/phase9/gate7/MANIFEST.sha256: OK=15 FAIL=0
+docs/audit/evidence/phase9/gate8/MANIFEST.sha256: OK=7 FAIL=0
+docs/audit/evidence/phase9/wave0/MANIFEST.sha256: OK=10 FAIL=0
+docs/audit/evidence/phase9/wave1/MANIFEST.sha256: OK=3 FAIL=0
+docs/audit/evidence/phase9/wave1b1/MANIFEST.sha256: OK=3 FAIL=0
+docs/audit/evidence/phase9/wave1b2/MANIFEST.sha256: OK=0 FAIL=6 (['MISMATCH:b1_cvss_v4_evidence.txt', 'MISMATCH:b2_dedup_evidence.txt', 'MISMATCH:b3_assignment_evidence.txt'])
+docs/audit/evidence/phase9/wave1c/MANIFEST.sha256: OK=19 FAIL=1 (['MISMATCH:ADR-008-report-renderer.md'])
+docs/audit/evidence/phase9/wave2a/MANIFEST.sha256: OK=16 FAIL=3 (['MISMATCH:w3_defect_dep01_stop_report.md', 'MISMATCH:w5_h1_after.md', 'MISMATCH:w5_h1_after_raw.json'])
+docs/audit/evidence/phase9/wave2b/MANIFEST.sha256: OK=8 FAIL=1 (['MISMATCH:wave2b_ni03_report.md'])
+docs/audit/evidence/phase9/wave2c/MANIFEST.sha256: OK=7 FAIL=0
+TOTAL_EXISTING_MANIFESTS=20 TOTAL_OK=357 TOTAL_FAIL=12

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "321d80e4-8529-4b52-a9c8-292090cbd9b3",
+    "title": "Missing Security Headers (CSP, XFO, XCTO)",
+    "description": "HTTP responses from http://bench-crapi-web lack recommended defensive security headers: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options.",
+    "severity": "Low",
+    "status": "Confirmed",
+    "validation_status": "Confirmed",
+    "cwe_id": "CWE-693",
+    "wstg_id": "WSTG-CLNT-09",
+    "owasp_category": null,
+    "endpoint": null,
+    "method": null,
+    "affected_parameter": null,
+    "parameter": null,
+    "cvss_score": null,
+    "cvss_vector": null,
+    "cvss_version": "4.0",
+    "cvss_source": "ESTIMATED",
+    "detection_source": "wstg_agent",
+    "reproduction_curl": "curl -i -s 'http://bench-crapi-web'",
+    "remediation": null,
+    "confidence": "Confirmed",
+    "evidence": [
+      {
+        "id": "740fc5ac-d69c-494b-bdb1-e6ea5aff3113",
+        "raw_request": "GET / HTTP/1.1\r\nHost: bench-crapi-web\r\nUser-Agent: Pentesa-WSTG-Prober\r\n\r\n",
+        "raw_response": "HTTP/1.1 200\r\nserver: openresty/1.27.1.2\r\ndate: Wed, 02 Dec 2026 10:32:58 GMT\r\ncontent-type: text/html\r\ncontent-length: 1207\r\nlast-modified: Mon, 22 Sep 2025 18:05:09 GMT\r\nconnection: close\r\netag: \"68d18fd5-4b7\"\r\naccept-ranges: bytes",
+        "request_hash_sha256": "c83a0033b7df477f9387364254a0ce7acff517ef836b04afb19d0ff50ece103d",
+        "response_hash_sha256": "881afab827cb6e0023ded8cd8ef18ad2095fb3e0af78ee6ee6920f84ec902c17",
+        "reproduction_curl": "curl -i -s 'http://bench-crapi-web'",
+        "original_request_url": "http://bench-crapi-web/",
+        "final_destination_url": null,
+        "expected_status_code": null
+      }
+    ]
+  },
+  {
+    "id": "035c0a41-7c40-47e7-af75-21e9fe4ab957",
+    "title": "Exposed Environment Configuration File (.env)",
+    "description": "Environment secrets file exposed unauthenticated at http://bench-crapi-web/.env.",
+    "severity": "Critical",
+    "status": "Confirmed",
+    "validation_status": "Confirmed",
+    "cwe_id": "CWE-200",
+    "wstg_id": "WSTG-CONF-04",
+    "owasp_category": null,
+    "endpoint": null,
+    "method": null,
+    "affected_parameter": null,
+    "parameter": null,
+    "cvss_score": null,
+    "cvss_vector": null,
+    "cvss_version": "4.0",
+    "cvss_source": "ESTIMATED",
+    "detection_source": "check_runner",
+    "reproduction_curl": "curl -i -s 'http://bench-crapi-web/.env'",
+    "remediation": null,
+    "confidence": "Confirmed",
+    "evidence": [
+      {
+        "id": "826c8b87-5bbc-4211-9dfa-39302164b4d7",
+        "raw_request": "GET /.env HTTP/1.1\r\nHost: bench-crapi-web\r\n\r\n",
+        "raw_response": "HTTP/1.1 200\r\nContent-Type: application/octet-stream\r\n\r\nDB_NAME=crapi\nDB_USER=crapi\nDB_PASSWORD=crapi\nDB_HOST=postgresdb\nDB_PORT=5432\nSERVER_PORT=8080\nMONGO_DB_HOST=mongodb\nMONGO_DB_PORT=27017\nMONGO_DB_USER=crapi\nMONGO_DB_PASSWORD=crapi\nMONGO_DB_NAME=crapi\n",
+        "request_hash_sha256": "6d52f954abd8f44aaf9d05f56e28a615dcfade02d91972ca21176480386ed279",
+        "response_hash_sha256": "c4717e16202e17354accaa84d64ed4e7c888bcb7a56ebbf66f1d4fb0abffbc3c",
+        "reproduction_curl": "curl -i -s 'http://bench-crapi-web/.env'",
+        "original_request_url": "http://bench-crapi-web/.env",
+        "final_destination_url": null,
+        "expected_status_code": null
+      }
+    ]
+  }
+]

@@ -4,6 +4,7 @@
 > **Status:** Draft / Approved for Technical Specification  
 > **Standard Compliance:** IEEE 830-1998 / ISO/IEC/IEEE 29148  
 > **Release Target:** Version 1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Implemented password hashing uses bcrypt work factor **12** (reconciled per `ADR-006`); JWT access tokens use **60-minute** lifetime with `POST /api/v1/auth/change-password` and `password_changed_at` invalidation (`SEC-PWD-02`). Enterprise SSO (OIDC/SAML 2.0) is accepted in `ADR-010` for post-audit delivery. Circuit-breaker spec standardized to **15% over 30s** (`ADR-003`, implementation deferred to Wave 3). See [`docs/audit/02-requirement-traceability.md`](audit/02-requirement-traceability.md) for per-requirement verification status.
 
 ---
 

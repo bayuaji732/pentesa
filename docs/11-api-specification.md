@@ -5,6 +5,7 @@
 > **Protocol:** RESTful JSON (HTTP/1.1 & HTTP/2) + WebSockets (RFC 6455)  
 > **Base Path:** `/api/v1`  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Implemented additions/divergences: `FindingResponse` populates root `endpoint`, `method`, `affected_parameter`, and CVSS v4.0 fields (`P1-FIND-02`, `DEFECT-FIND-03`); `POST /api/v1/auth/change-password`, `PATCH /findings/{id}/cvss`, `PATCH /findings/{id}/assign` implemented; `format="html"` on reports returns HTTP 422 (`ADR-008`). Known open items: keyset cursor pagination (`DEFECT-SCAL-01`, `ADR-004`), `DELETE /api/v1/users/{id}` (`P3-API-01`), and `?token=` query-param report download (`DEFECT-REP-01` P3, Gate 7 J6). All external traffic is routed via `pentesa-edge` (`127.0.0.1:8000`).
 
 ---
 

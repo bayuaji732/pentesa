@@ -1,0 +1,42 @@
+{
+  "target_app": "juiceshop",
+  "scoring_mode": "STRICT_RAW (as serialized by API)",
+  "ground_truth_summary": {
+    "target_total_cases": 3,
+    "target_vulnerable_cases": 3,
+    "target_secure_cases": 0,
+    "distinct_wstg_categories": 3
+  },
+  "detection_metrics": {
+    "true_positives": 0,
+    "false_positives_strict": 1,
+    "false_negatives": 3,
+    "secure_cases_false_positives": 0,
+    "unlisted_findings_count": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0,
+    "false_positive_rate_secure": 0.0
+  },
+  "wstg_metrics": {
+    "executed_wstg_tests": 3,
+    "applicable_target_wstg_tests": 3,
+    "total_catalog_tests": 106,
+    "wstg_target_coverage_pct": 100.0,
+    "wstg_catalog_coverage_pct": 2.83
+  },
+  "details": {
+    "tp_cases": [],
+    "fn_cases_count": 3,
+    "secure_fp_cases": [],
+    "unlisted_cases": [
+      {
+        "finding_id": "5796ade5-2ec3-4cd8-9b52-147253672b16",
+        "title": "SQL Injection in Product Search Parameter",
+        "endpoint": null,
+        "wstg_id": "WSTG-INPV-05",
+        "cwe_id": "CWE-89"
+      }
+    ]
+  }
+}

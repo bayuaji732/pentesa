@@ -1,0 +1,284 @@
+[
+  {
+    "target": "pentesa-bench-seeded",
+    "app": "pentesa-bench",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 4,
+    "tp": 0,
+    "fp_strict": 4,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 4,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 24.53,
+    "tokens": 12259,
+    "cost_usd": 0.08351,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "SQL Injection in 'q' Parameter (/sqli/search)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)"
+      ]
+    ]
+  },
+  {
+    "target": "pentesa-bench",
+    "app": "pentesa-bench",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 0,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 24.53,
+    "tokens": 5589,
+    "cost_usd": 0.046861,
+    "tp_cases": [],
+    "unlisted_titles": []
+  },
+  {
+    "target": "juiceshop",
+    "app": "juiceshop",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 1,
+    "tp": 0,
+    "fp_strict": 1,
+    "fn": 3,
+    "secure_fp": 0,
+    "unlisted": 1,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 2.83,
+    "tokens": 6890,
+    "cost_usd": 0.055408,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "SQL Injection in Product Search Parameter"
+      ]
+    ]
+  },
+  {
+    "target": "dvwa",
+    "app": "dvwa",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 0,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 6,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 5.66,
+    "tokens": 6142,
+    "cost_usd": 0.056419,
+    "tp_cases": [],
+    "unlisted_titles": []
+  },
+  {
+    "target": "crapi",
+    "app": "crapi",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 2,
+    "tp": 0,
+    "fp_strict": 2,
+    "fn": 8,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 7.55,
+    "tokens": 8226,
+    "cost_usd": 0.066788,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "Missing Security Headers (CSP, XFO, XCTO)"
+      ],
+      [
+        null,
+        "Exposed Environment Configuration File (.env)"
+      ]
+    ]
+  },
+  {
+    "target": "webgoat",
+    "app": "webgoat",
+    "run": 1,
+    "status": "COMPLETED",
+    "db_findings": 0,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 2,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 1.89,
+    "tokens": 5805,
+    "cost_usd": 0.049292,
+    "tp_cases": [],
+    "unlisted_titles": []
+  },
+  {
+    "target": "pentesa-bench-seeded",
+    "app": "pentesa-bench",
+    "run": 2,
+    "status": "COMPLETED",
+    "db_findings": 4,
+    "tp": 0,
+    "fp_strict": 4,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 4,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 24.53,
+    "tokens": 12312,
+    "cost_usd": 0.08395,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "SQL Injection in 'q' Parameter (/sqli/search)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)"
+      ],
+      [
+        null,
+        "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)"
+      ]
+    ]
+  },
+  {
+    "target": "pentesa-bench",
+    "app": "pentesa-bench",
+    "run": 2,
+    "status": "COMPLETED",
+    "db_findings": 0,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 26,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 24.53,
+    "tokens": 6323,
+    "cost_usd": 0.054111,
+    "tp_cases": [],
+    "unlisted_titles": []
+  },
+  {
+    "target": "juiceshop",
+    "app": "juiceshop",
+    "run": 2,
+    "status": "COMPLETED",
+    "db_findings": 1,
+    "tp": 0,
+    "fp_strict": 1,
+    "fn": 3,
+    "secure_fp": 0,
+    "unlisted": 1,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 2.83,
+    "tokens": 6975,
+    "cost_usd": 0.056371,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "SQL Injection in Product Search Parameter"
+      ]
+    ]
+  },
+  {
+    "target": "dvwa",
+    "app": "dvwa",
+    "run": 2,
+    "status": "COMPLETED",
+    "db_findings": 0,
+    "tp": 0,
+    "fp_strict": 0,
+    "fn": 6,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 5.66,
+    "tokens": 5293,
+    "cost_usd": 0.048019,
+    "tp_cases": [],
+    "unlisted_titles": []
+  },
+  {
+    "target": "crapi",
+    "app": "crapi",
+    "run": 2,
+    "status": "COMPLETED",
+    "db_findings": 2,
+    "tp": 0,
+    "fp_strict": 2,
+    "fn": 8,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec_strict": 0.0,
+    "recall": 0.0,
+    "fpr_secure": 0.0,
+    "wstg_cat_cov": 7.55,
+    "tokens": 7026,
+    "cost_usd": 0.054751,
+    "tp_cases": [],
+    "unlisted_titles": [
+      [
+        null,
+        "Missing Security Headers (CSP, XFO, XCTO)"
+      ],
+      [
+        null,
+        "Exposed Environment Configuration File (.env)"
+      ]
+    ]
+  }
+]

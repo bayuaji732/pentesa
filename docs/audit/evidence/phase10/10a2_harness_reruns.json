@@ -1,0 +1,189 @@
+{
+  "timestamp_utc": "2026-12-02T11:32:34.210318+00:00",
+  "edge_api": "http://127.0.0.1:8000",
+  "harnesses": {
+    "P4": {
+      "rerun": true,
+      "cases_checked": 4,
+      "multi_identity_auth_vault_wired": false,
+      "deterministic_probe_ordering": true,
+      "empirical_validation_gate": true,
+      "egress_proxy_present": true,
+      "status": "PARTIALLY_VERIFIED (DEFECT-AUTH-02 & P2-COV-01 remain open; DEFECT-VULN-01, DEFECT-AGENT-01, NI-03 closed)"
+    },
+    "P5": {
+      "rerun": true,
+      "pytest": {
+        "cmd": "pytest tests/unit/test_agent_validation_and_redaction.py tests/unit/test_j1_deterministic_probing.py tests/unit/test_w4_recon_allowlist.py -q",
+        "exit_code": 4,
+        "elapsed_s": 2.56,
+        "summary_line": "no tests ran in 0.00s",
+        "stdout_tail": "\nno tests ran in 0.00s\n",
+        "stderr_tail": "ERROR: file or directory not found: tests/unit/test_agent_validation_and_redaction.py\n\n"
+      },
+      "passed": false,
+      "live_llm_note": "Live 7-agent workflow plumbing also verified in 10A.1 multi-agent runs (0 crashes)."
+    },
+    "P6_P6b": {
+      "rerun": true,
+      "cases": {
+        "lead_create_project": true,
+        "defect_api_02_get_project_with_members_200": true,
+        "rbac_viewer_create_project_403": false,
+        "rbac_viewer_generate_report_403": true,
+        "sec_pwd_02_change_password_200": true,
+        "sec_pwd_02_old_jwt_invalidated_401": true,
+        "security_unit_suites_pass": true
+      },
+      "passed_count": 6,
+      "total_count": 7,
+      "pytest": {
+        "cmd": "pytest tests/unit/test_ni03_egress_control.py tests/unit/test_gate8_egress_hardening.py tests/unit/test_credential_encryption_and_redaction.py tests/unit/test_j5_redos_sweep.py -q",
+        "exit_code": 0,
+        "elapsed_s": 49.38,
+        "summary_line": "37 passed in 47.06s",
+        "stdout_tail": ".....................................                                    [100%]\n37 passed in 47.06s\n",
+        "stderr_tail": ""
+      },
+      "skipped_cases": [
+        "P6B-TC-INJECT-01 (live LLM prompt-injection battery skipped to preserve Phase 10 90k token cap; previously verified 70/70 in Phase 6b; harness debt P2-TEST-01 open)",
+        "P6-TC-AUTH-04 (login rate limiting superseded by ADR-010 Enterprise SSO)"
+      ]
+    },
+    "P7": {
+      "rerun": true,
+      "cases": {
+        "empty_report_pdf_200": true,
+        "report_sha256_verify_true": false,
+        "viewer_download_pdf_200": false,
+        "html_format_retired_422": true,
+        "create_finding_201": true,
+        "cvss_v4_auto_populated": true,
+        "canary_redacted_in_description": true,
+        "dedup_coalesces_duplicate": true,
+        "assign_to_member_200": true,
+        "assign_non_member_400": true,
+        "lifecycle_retest_200": false
+      },
+      "passed_count": 8,
+      "total_count": 11,
+      "html_cases_status": "N/A (HTML format retired per ADR-008; verified HTTP 422)"
+    },
+    "P8": {
+      "rerun": true,
+      "edge_latency_200req": {
+        "samples": 200,
+        "errors": 0,
+        "p50_ms": 12.52,
+        "p95_ms": 15.71,
+        "p99_ms": 26.13,
+        "pass_under_200ms": true
+      },
+      "concurrent_20_finding_posts": {
+        "total": 20,
+        "http_5xx": 0,
+        "distinct_finding_ids": 1,
+        "pass": true
+      },
+      "resource_limits_all_7_containers": {
+        "all_bounded": true,
+        "containers": {
+          "pentesa-api": {
+            "mem_mb": 1024.0,
+            "cpus": 1.5,
+            "pids_limit": 200,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-worker": {
+            "mem_mb": 1024.0,
+            "cpus": 1.5,
+            "pids_limit": 200,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-web": {
+            "mem_mb": 1024.0,
+            "cpus": 1.0,
+            "pids_limit": 150,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-db": {
+            "mem_mb": 1024.0,
+            "cpus": 1.0,
+            "pids_limit": 150,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-redis": {
+            "mem_mb": 512.0,
+            "cpus": 0.5,
+            "pids_limit": 100,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-edge": {
+            "mem_mb": 128.0,
+            "cpus": 0.5,
+            "pids_limit": 64,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          },
+          "pentesa-egress-proxy": {
+            "mem_mb": 256.0,
+            "cpus": 0.5,
+            "pids_limit": 100,
+            "restart_policy": "unless-stopped",
+            "bounded": true
+          }
+        }
+      },
+      "hostile_and_cancellation_pytest": {
+        "cmd": "pytest tests/unit/test_w1_hostile_http.py tests/unit/test_w2_cancellation_and_faults.py -q",
+        "exit_code": 4,
+        "elapsed_s": 2.31,
+        "summary_line": "no tests ran in 0.00s",
+        "stdout_tail": "\nno tests ran in 0.00s\n",
+        "stderr_tail": "ERROR: file or directory not found: tests/unit/test_w1_hostile_http.py\n\n"
+      },
+      "not_implemented_cases": [
+        "P8-TC-SAFE-01 (circuit breaker 15%/30s \u2014 DEFECT-SAFE-01 open, Wave 3)",
+        "P8-TC-REL-01 (worker crash 15s resumption \u2014 DEFECT-REL-01 open, Wave 3)",
+        "P8-TC-SCAL-01 (keyset cursor pagination \u2014 DEFECT-SCAL-01 open, Wave 3)"
+      ],
+      "startup_time_note": "Measured in Phase 8 P8-TC-DEP-01 (21.54s mean) and verified live via /healthz & /readyz HTTP 200 through pentesa-edge."
+    }
+  },
+  "throwaway_users": [
+    {
+      "id": "ef2de10b-e353-4f9b-aae4-839db12c7460",
+      "email": "p10-lead-f2b2c6@pentesa.example.com",
+      "role": "LEAD"
+    },
+    {
+      "id": "bff23d01-a41c-41f9-b4d4-38736ab9bc5a",
+      "email": "p10-viewer-f2b2c6@pentesa.example.com",
+      "role": "VIEWER"
+    },
+    {
+      "id": "1988d6a4-bf8e-4cde-ba12-ebff8f76c27e",
+      "email": "p10-tester-f2b2c6@pentesa.example.com",
+      "role": "TESTER"
+    }
+  ],
+  "throwaway_deactivation": [
+    {
+      "user_id": "ef2de10b-e353-4f9b-aae4-839db12c7460",
+      "deactivated": false
+    },
+    {
+      "user_id": "bff23d01-a41c-41f9-b4d4-38736ab9bc5a",
+      "deactivated": false
+    },
+    {
+      "user_id": "1988d6a4-bf8e-4cde-ba12-ebff8f76c27e",
+      "deactivated": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+﻿=== 1. PROD AUDIT CHAIN FROM GENESIS ===
+{"total_records": 1166, "is_valid": true, "broken_idx": null, "broken_reason": null}
+=== 2. ACTIVE USERS (THROWAWAYS DEACTIVATED) ===
+[{"email": "ahmad.aji@siloamhospitals.com", "role": "ADMIN", "is_active": true}, {"email": "devin.tampubolon@siloamhospitals.com", "role": "ADMIN", "is_active": true}]
+=== 3. DOCKER NETWORK INVARIANT (NEW RULE) ===
+pentesa-api: pentesa-internal 
+pentesa-worker: pentesa-internal 
+pentesa-web: pentesa-internal 
+pentesa-db: pentesa-internal 
+pentesa-redis: pentesa-internal 
+pentesa-edge: pentesa-edge-net pentesa-internal 
+pentesa-egress-proxy: pentesa-bench-net pentesa-egress-net pentesa-internal 

@@ -1,0 +1,63 @@
+{
+  "target_app": "pentesa-bench",
+  "scoring_mode": "STRICT_RAW (as serialized by API)",
+  "ground_truth_summary": {
+    "target_total_cases": 42,
+    "target_vulnerable_cases": 26,
+    "target_secure_cases": 16,
+    "distinct_wstg_categories": 16
+  },
+  "detection_metrics": {
+    "true_positives": 0,
+    "false_positives_strict": 4,
+    "false_negatives": 26,
+    "secure_cases_false_positives": 0,
+    "unlisted_findings_count": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1_score": 0.0,
+    "false_positive_rate_secure": 0.0
+  },
+  "wstg_metrics": {
+    "executed_wstg_tests": 26,
+    "applicable_target_wstg_tests": 16,
+    "total_catalog_tests": 106,
+    "wstg_target_coverage_pct": 162.5,
+    "wstg_catalog_coverage_pct": 24.53
+  },
+  "details": {
+    "tp_cases": [],
+    "fn_cases_count": 26,
+    "secure_fp_cases": [],
+    "unlisted_cases": [
+      {
+        "finding_id": "f46f3403-1b8f-4295-b79a-6c37aefc53de",
+        "title": "SQL Injection in 'q' Parameter (/sqli/search)",
+        "endpoint": null,
+        "wstg_id": "WSTG-INPV-05",
+        "cwe_id": "CWE-89"
+      },
+      {
+        "finding_id": "a6449979-b62f-41b6-928c-bb341d9e5b27",
+        "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)",
+        "endpoint": null,
+        "wstg_id": "WSTG-INPV-01",
+        "cwe_id": "CWE-79"
+      },
+      {
+        "finding_id": "a63e2edd-2367-4277-bb9e-423e1cda5057",
+        "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)",
+        "endpoint": null,
+        "wstg_id": "WSTG-INPV-01",
+        "cwe_id": "CWE-79"
+      },
+      {
+        "finding_id": "07db2d10-c817-4c42-8d3f-d99b4b054051",
+        "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)",
+        "endpoint": null,
+        "wstg_id": "WSTG-INPV-01",
+        "cwe_id": "CWE-79"
+      }
+    ]
+  }
+}

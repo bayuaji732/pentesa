@@ -4,6 +4,7 @@
 > **Status:** Approved for Implementation  
 > **Architecture Pattern:** Modular Monolith (Local-First Containerized Platform)  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** Actual runtime architecture: (1) Custom Python Async DAG in `services/orchestrator/supervisor.py` executing 7 concrete agents in-process inside `pentesa-api` (`ADR-001`; LangGraph & Celery worker decoupling deferred to Wave 3); (2) `pentesa-api`, `pentesa-worker`, `pentesa-web`, `pentesa-db`, `pentesa-redis` isolated on `pentesa-internal` (`internal: true`) behind `pentesa-edge` (Nginx) and `pentesa-egress-proxy` (`ADR-011`); (3) Circuit-breaker spec reconciled to 15%/30s (`ADR-003`, pending Wave 3). See [`docs/audit/09-technical-debt.md`](audit/09-technical-debt.md).
 
 ---
 

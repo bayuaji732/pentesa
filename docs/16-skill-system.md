@@ -4,6 +4,7 @@
 > **Status:** Approved for Implementation  
 > **Skill Standard:** Modular Agent Capability Units (SKILL.md + JSON Schema)  
 > **Target Release:** v1.0  
+> **ADR-006 Reconciliation (2026-12-02):** **Dynamic Skill Runtime is Not Implemented (`NI-05`).** The 18 `SKILL.md` files under `skills/` are static documentation/prompt reference artifacts; no Python runtime dynamically loads or executes `SKILL.md` bundles with JSON Schema validation. Scheduled for post-Phase 10 evaluation.
 
 ---
 

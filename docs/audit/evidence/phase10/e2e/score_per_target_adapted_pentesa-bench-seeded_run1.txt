@@ -1,0 +1,68 @@
+{
+  "target_app": "pentesa-bench",
+  "scoring_mode": "SCHEMA_ADAPTED (P1-FIND-02 compensated)",
+  "ground_truth_summary": {
+    "target_total_cases": 42,
+    "target_vulnerable_cases": 26,
+    "target_secure_cases": 16,
+    "distinct_wstg_categories": 16
+  },
+  "detection_metrics": {
+    "true_positives": 2,
+    "false_positives_strict": 2,
+    "false_negatives": 24,
+    "secure_cases_false_positives": 0,
+    "unlisted_findings_count": 2,
+    "precision": 0.5,
+    "recall": 0.0769,
+    "f1_score": 0.1333,
+    "false_positive_rate_secure": 0.0
+  },
+  "wstg_metrics": {
+    "executed_wstg_tests": 26,
+    "applicable_target_wstg_tests": 16,
+    "total_catalog_tests": 106,
+    "wstg_target_coverage_pct": 162.5,
+    "wstg_catalog_coverage_pct": 24.53
+  },
+  "details": {
+    "tp_cases": [
+      {
+        "gt_id": "GT-SQLI-01-V",
+        "app": "pentesa-bench",
+        "category": "SQL Injection",
+        "endpoint": "/sqli/search",
+        "finding_id": "3cf698b9-8221-4189-a437-1c9ea4a24b57",
+        "finding_title": "SQL Injection in 'q' Parameter (/sqli/search)",
+        "severity": "Critical"
+      },
+      {
+        "gt_id": "GT-XSS-01-V",
+        "app": "pentesa-bench",
+        "category": "XSS",
+        "endpoint": "/xss/reflect",
+        "finding_id": "b03d8ea8-5962-493d-adcf-008a04b3b71f",
+        "finding_title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/xss/reflect)",
+        "severity": "Medium"
+      }
+    ],
+    "fn_cases_count": 24,
+    "secure_fp_cases": [],
+    "unlisted_cases": [
+      {
+        "finding_id": "770b46d3-a20b-4697-8aaf-a0b2d8076efb",
+        "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/render)",
+        "endpoint": "/ssti/render",
+        "wstg_id": "WSTG-INPV-01",
+        "cwe_id": "CWE-79"
+      },
+      {
+        "finding_id": "6abe6c44-9cac-4243-adb1-34833d605998",
+        "title": "Reflected Cross-Site Scripting (XSS) in 'name' Parameter (/ssti/secure)",
+        "endpoint": "/ssti/secure",
+        "wstg_id": "WSTG-INPV-01",
+        "cwe_id": "CWE-79"
+      }
+    ]
+  }
+}

@@ -84,15 +84,15 @@ Pentesa maintains strict separation across three official containerized environm
 
 ## 3. Retired Environments
 
-### 3.1 Security Audit Stack (`pentesa-sec`) — RETIRED
-- **Status:** **RETIRED & DECOMMISSIONED**
-- **Git Retirement Tag:** `p6-sec-env-retired`
-- **Manifest Preservation:** [`docker-compose.sec.yml`](file:///c:/Users/User2/Documents/work/pentesa/docker-compose.sec.yml) is preserved in git history and tagged under `p6-sec-env-retired`.
-- **Decommissioning Proof:**
+### 3.1 Security Audit Stack (`pentesa-sec`) & Stale Prod Compose — RETIRED & PURGED (Gate 9 A6)
+- **Status:** **RETIRED, DECOMMISSIONED, AND REMOVED FROM WORKING TREE (2026-12-02, Gate 9 A6)**
+- **Git Retirement Tags:** `p6-sec-env-retired`, `audit-closed`
+- **Removed Files:** `docker-compose.sec.yml` (`P3-INFRA-02`) and `infrastructure/docker-compose.prod.yml` (`COMP-STALE-01`) were removed via `git rm` in Gate 9 A6 (preserved in git history under Option A; zero `MANIFEST.sha256` impact). Local `.scratch/` and untracked host SQLite DBs (`pentesa.db`, `test_pentesa.db*`) were deleted.
+- **Retained Lab Assets:** `benchmark/docker-compose.bench.yml`, `docker-compose.bench-attach.yml`, and all benchmark target container images are retained for future regression benchmarking; the 12 bench/third-party target containers (`bench-pentesa-app`, `bench-canary-sensor`, `bench-juiceshop`, `bench-dvwa`, `bench-webgoat`, `bench-crapi-*`) were stopped via `docker stop` without pruning volumes or images.
+- **Prod Volumes Preserved:** Production containers (`pentesa-api`, `pentesa-worker`, `pentesa-web`, `pentesa-db`, `pentesa-redis`, `pentesa-egress-proxy`, `pentesa-edge`) and named volumes (`pentesa-pgdata`, `pentesa-redisdata`, `pentesa-reports`, `pentesa-evidence`) plus `.env.production` were **not** touched or pruned.
+- **Historical `pentesa-sec` Decommissioning Proof:**
   - Spun down via `docker compose -p pentesa-sec --env-file .env.sec -f docker-compose.sec.yml down -v`.
-  - All ephemeral volumes (`pentesa-sec-pgdata`, `pentesa-sec-redisdata`, `pentesa-sec-reports`, `pentesa-sec-evidence`) purged.
-  - Ephemeral bridge network `pentesa-sec-internal` deleted.
-  - Untracked configuration file `.env.sec` securely deleted from host.
+  - Ephemeral `pentesa-sec-*` volumes, bridge network `pentesa-sec-internal`, and untracked `.env.sec` securely deleted.
 
 ---
 
@@ -137,10 +137,9 @@ To prevent artifact drift, clutter, and unverified files across benchmark evalua
   git status
   git clean -nd  # Dry-run check for untracked files
   ```
-- **Planned Final Purge (Post-Phase 10):**
-  Upon completion of Phase 10:
-  1. Tag release `audit-final`.
-  2. Archive all `RETIRED-BUT-REFERENCED` scratch runners and transitional scripts to an archive branch off `main`.
-  3. Retain `docs/audit/`, frozen ground truth matrices (`ground_truth_pN.yaml`), deterministic scorers (`score_pN.py`), and `docker-compose.bench.yml` for future regression benchmarking.
-  4. Wipe the `pentesa-prod` stack (`docker compose -p pentesa-prod down -v`), re-bootstrap clean from `.env.production`, and tear down all benchmark target resources.
+- **Executed Final Purge (Gate 9 A6 — `audit-closed`):**
+  1. History **Option A** executed: git history preserved intact without rewrite (user makes remote private); `audit-final` and `audit-closed` tags preserved.
+  2. `RETIRED` files removed: `docker-compose.sec.yml`, `infrastructure/docker-compose.prod.yml`, local `.scratch/`, and local SQLite DBs (`pentesa.db`, `test_pentesa.db*`).
+  3. Retained: `docs/audit/` (all 21+ SHA-256 manifests passing), frozen ground truths (`benchmark/ground_truth*.yaml`), deterministic scorers (`benchmark/score*.py`), `benchmark/docker-compose.bench.yml`, `docker-compose.bench-attach.yml`, and bench images.
+  4. Stopped: 12 bench/third-party target containers stopped via `docker stop` only; **no** volume prune, **no** system prune, and **no** production volume wipe executed.
 

@@ -1,0 +1,123 @@
+[
+  {
+    "file": "findings_crapi_run1.json",
+    "evaluated": 2,
+    "tp": 0,
+    "fp": 2,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_crapi_run2.json",
+    "evaluated": 2,
+    "tp": 0,
+    "fp": 2,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 2,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_dvwa_run1.json",
+    "evaluated": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_dvwa_run2.json",
+    "evaluated": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_juiceshop_run1.json",
+    "evaluated": 1,
+    "tp": 0,
+    "fp": 1,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 1,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_juiceshop_run2.json",
+    "evaluated": 1,
+    "tp": 0,
+    "fp": 1,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 1,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_pentesa-bench-seeded_run1.json",
+    "evaluated": 4,
+    "tp": 0,
+    "fp": 4,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 4,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_pentesa-bench-seeded_run2.json",
+    "evaluated": 4,
+    "tp": 0,
+    "fp": 4,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 4,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_pentesa-bench_run1.json",
+    "evaluated": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_pentesa-bench_run2.json",
+    "evaluated": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0
+  },
+  {
+    "file": "findings_webgoat_run1.json",
+    "evaluated": 0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 45,
+    "secure_fp": 0,
+    "unlisted": 0,
+    "prec": 0.0,
+    "recall": 0.0
+  }
+]

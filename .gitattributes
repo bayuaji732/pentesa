@@ -1,1 +1,4 @@
 benchmark/ground_truth.yaml -text
+benchmark/ground_truth_*.yaml -text
+docs/audit/evidence/** -text
+

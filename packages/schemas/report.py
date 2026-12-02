@@ -219,6 +219,9 @@ class ReportContext(BaseModel):
     # Attack Surface
     discovered_domains_count: int
     discovered_endpoints_count: int
+    probed_endpoints_count: Optional[int] = None
+    probe_cap: Optional[int] = None
+    skipped_endpoints_count: int = 0
     discovered_technologies: List[str]
     domains_sample: List[str]
 

@@ -47,8 +47,8 @@ def _extract_attacker_ssrf_targets(request_url: Optional[str]) -> list[tuple[str
 
 _CMDI_REGEX_PATTERNS = (
     re.compile(r"\b(?:sh|bash|dash|zsh|ash):\s*(?:line\s*)?\d+:", re.IGNORECASE),
-    re.compile(r"\buid=\d+[^\n]*\bgid=\d+\b", re.IGNORECASE),
-    re.compile(r"the term [^\n]+ is not recognized as the name of a cmdlet", re.IGNORECASE),
+    re.compile(r"\buid=\d+[^\n]{0,120}\bgid=\d+\b", re.IGNORECASE),
+    re.compile(r"the term [^\n]{1,120} is not recognized as the name of a cmdlet", re.IGNORECASE),
 )
 
 _CMDI_LITERAL_MARKERS = (

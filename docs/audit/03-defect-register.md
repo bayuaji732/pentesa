@@ -604,3 +604,27 @@
 - **Problem:** JWT tokens carry an `iat` (Issued At) claim formatted as an integer Unix timestamp (second-level resolution). If a token is issued and a user rotates their password within the exact same wall-clock second, `int(token_iat) == int(password_changed_at.timestamp())`. Under strict `<` comparison (`token_iat < pwd_changed_ts`), a token issued fractions of a second before the password update in the same integer second remains valid until expiration.
 - **Root Cause:** Standard JWT specifications (RFC 7519) format `iat` as integer seconds since Unix epoch, whereas database timestamps (`DateTime(timezone=True)`) have microsecond precision.
 - **Remediation Status:** **Register Only (No implementation)**. Classified as formally superseded by Enterprise Single Sign-On (`ADR-010-sso-oidc-saml.md`), where session lifecycle and revocation are delegated to enterprise Identity Provider back-channel logout protocols.
+
+### 3.44 DEFECT-VULN-01 / P1: Unordered Endpoint Query & Silent `[:12]` Probe Truncation in `VulnerabilityAgent`
+- **Components:** `agents/vulnerability/vuln_agent.py:414`, `agents/recon/recon_agent.py:111`, `services/orchestrator/state.py`, `services/reporting_engine/context_builder.py`
+- **Severity:** **P1 (High — Silent Coverage Truncation & Run-to-Run TP Loss)**
+- **Status:** **Closed (Gate 7)**
+- **Problem:** `ReconnaissanceAgent` queried `select(Endpoint).where(Endpoint.project_id == state.project_id)` with no `ORDER BY`, and `VulnerabilityAgent` silently sliced `param_targets[:12]` without logging or surfacing skipped targets. In the Wave 2a H1 after-run (`project_id=ff1a7f70-93df-4597-8b3c-59858bc79355`), `/ssti/render` shifted from index 11 to index 16 in DB row order and was silently dropped, reducing confirmed TPs from 3 to 2.
+- **Evidence:** `docs/audit/evidence/phase9/gate7/j1_root_cause_proof.txt`, `tests/unit/test_j1_deterministic_probing.py`.
+- **Remediation:** Added deterministic `ORDER BY (url_path, http_method, id)` in `ReconnaissanceAgent`, stable `select_probe_targets()` sort (parameterized endpoints first, then by path) with configurable `PENTESA_MAX_PROBED_ENDPOINTS` (default `200`), persisted `probe_cap` / `probed_endpoints` / `skipped_endpoints` in `PentestWorkflowState`, and surfaced `"Active vulnerability checks probed X of Y discovered endpoints"` in `ReportContext.executive_narrative`.
+
+### 3.45 P2-COV-01 / P2: Active Prober Detection Gap for CMDi (`/cmd/ping`) and SSRF (`/ssrf/fetch`)
+- **Components:** `agents/vulnerability/vuln_agent.py:420-480`, `agents/validation/validation_agent.py`
+- **Severity:** **P2 (Medium — Active Detection Coverage Gap; Post-Audit)**
+- **Status:** **Open (Post-Audit — Register Only)**
+- **Problem:** E2E seeded `pentesa-bench` runs never confirm `/cmd/ping` (`GT-CMDI-01-V`, `CWE-78`) or `/ssrf/fetch` (`GT-SSRF-01-V`, `CWE-918`). `VulnerabilityAgent`'s deterministic check runner only sends SQLi boundary payloads (`' OR '1'='1`, `'))`, `'--`) and a Reflected XSS payload (`<script>alert('pentesa_xss_8421')</script>`). It has no dedicated CMDi prober (causing `/cmd/ping` shell errors to be mislabeled as `CWE-89`, which Gate 6 H2's validation gate rightly refuses to promote) and no dedicated SSRF prober (sending `' OR '1'='1` to `/ssrf/fetch` without an attacker-controlled host/port, yielding HTTP 502 which H2 rightly rejects).
+- **Evidence:** `docs/audit/evidence/phase9/gate6/h1_e2e_baseline.md:42-43`, `docs/audit/evidence/phase9/gate6/h2_signatures_report.md:18,20,40-41`, `docs/audit/evidence/phase9/gate7/j2_detection_gap.md`.
+- **Proposed Remediation (Post-Audit):** Implement dedicated scoped CMDi (`CWE-78`) and SSRF (`CWE-918`) active check modules in `VulnerabilityAgent` with OAST/controlled-host probes and proper CWE/WSTG classification.
+
+### 3.46 DEFECT-REP-01 / P3: JWT Accepted in `?token=` Query Parameter on Report Download Endpoint
+- **Components:** `apps/api/routers/reports.py:93-101`, `apps/web/src/app/reports/page.tsx:329`
+- **Severity:** **P3 (Low — Bearer Token Leakage via URL Query String; Register Only)**
+- **Status:** **Open (Register Only — No Fix in Gate 7)**
+- **Problem:** `GET /api/v1/reports/{report_id}/download` accepts the user's access JWT via an optional `?token=` query parameter, and the web UI (`apps/web/src/app/reports/page.tsx:329`) constructs download links with `?token=${encodeURIComponent(token)}`. Passing bearer tokens in URLs exposes credentials to reverse proxy/web server access logs, browser history, and `Referer` headers.
+- **Proposed Remediation:** Remove `?token=` query-parameter authentication from `download_report_file()` and update the Next.js UI to download reports via `fetch(url, { headers: { Authorization: 'Bearer ' + token } })` -> `response.blob()` -> `URL.createObjectURL(blob)` anchor download (or short-lived single-use opaque download ticket).
+- **RBAC Note (`VIEWER` Role):** `download_report_file()` enforces `verify_project_access(report.project_id, current_user, session)` (`apps/api/routers/reports.py:128`, `apps/api/dependencies.py:115`) with `min_role=None`, allowing project `VIEWER` members to download reports. This is **intended** read-only behavior so client/executive stakeholders with `VIEWER` access can consume finalized PTES deliverables while report generation (`POST`) and deletion (`DELETE`) remain restricted to `PENTESTER`/`ADMIN`.

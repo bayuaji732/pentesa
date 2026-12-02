@@ -7,6 +7,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from database.models.agent import WorkflowExecution
 from database.models.discovery import DiscoveredDomain, Endpoint, Technology
 from database.models.finding import Finding, FindingEvidence
 from database.models.project import Project, ProjectMember
@@ -21,6 +22,22 @@ from packages.schemas.report import (
     WSTGCategoryReportItem
 )
 from services.execution_engine.coverage import WSTGCoverageService
+
+
+def _build_probe_coverage_sentence(
+    probed: int,
+    discovered: int,
+    probe_cap: Optional[int] = None,
+    skipped: int = 0,
+) -> str:
+    """Format explicit active probe coverage sentence for report narratives (DEFECT-VULN-01)."""
+    cap_part = f" (configured cap: {probe_cap})" if probe_cap is not None else ""
+    if skipped > 0:
+        return (
+            f"Active vulnerability checks probed {probed} of {discovered} discovered endpoints"
+            f"{cap_part}; {skipped} additional parameterized target(s) were skipped due to the configured probe cap."
+        )
+    return f"Active vulnerability checks probed {probed} of {discovered} discovered endpoints{cap_part}."
 
 
 async def build_report_context(
@@ -220,6 +237,30 @@ async def build_report_context(
     candidate_items = [_to_report_item(f) for f in candidate_findings_raw]
 
     # 6. Executive Narrative
+    # Determine probed endpoint coverage from latest workflow checkpoint (DEFECT-VULN-01)
+    wf_stmt = (
+        select(WorkflowExecution)
+        .where(WorkflowExecution.project_id == project_id)
+        .order_by(desc(WorkflowExecution.created_at))
+        .limit(1)
+    )
+    latest_wf = (await session.execute(wf_stmt)).scalar_one_or_none()
+    wf_snap = (
+        (latest_wf.state_data or {}).get("workflow_snapshot")
+        if latest_wf and isinstance(latest_wf.state_data, dict)
+        else None
+    )
+    probed_endpoints_count: Optional[int] = None
+    probe_cap_val: Optional[int] = None
+    skipped_endpoints_count = 0
+    if isinstance(wf_snap, dict):
+        probed_list = wf_snap.get("probed_endpoints") or []
+        skipped_list = wf_snap.get("skipped_endpoints") or []
+        probe_cap_val = wf_snap.get("probe_cap")
+        skipped_endpoints_count = len(skipped_list)
+        unique_probed_paths = {str(p).split("?")[0] for p in probed_list if p}
+        probed_endpoints_count = min(len(unique_probed_paths), len(endpoints)) if endpoints else len(unique_probed_paths)
+
     if options.executive_summary_override:
         executive_narrative = options.executive_summary_override
     else:
@@ -240,11 +281,22 @@ async def build_report_context(
                 f"system security. Untested components and out-of-scope services were not evaluated."
             )
 
+        probe_sentence = (
+            " " + _build_probe_coverage_sentence(
+                probed=probed_endpoints_count,
+                discovered=len(endpoints),
+                probe_cap=probe_cap_val,
+                skipped=skipped_endpoints_count,
+            )
+            if probed_endpoints_count is not None
+            else ""
+        )
+
         executive_narrative = (
             f"During the penetration testing window, Pentesa conducted an automated and assisted assessment "
             f"of '{project.name}' strictly adhering to the OWASP Web Security Testing Guide (WSTG v4.2) and "
             f"Penetration Testing Execution Standard (PTES). {posture_assessment} A total of {len(endpoints)} "
-            f"endpoints were mapped across {len(domains)} hostnames, achieving an overall WSTG testing coverage score of {coverage_score:.1f}%."
+            f"endpoints were mapped across {len(domains)} hostnames, achieving an overall WSTG testing coverage score of {coverage_score:.1f}%.{probe_sentence}"
         )
 
     # 7. Remediation Roadmap Suggestions
@@ -309,6 +361,9 @@ async def build_report_context(
         info_findings=risk_summary["Informational"],
         discovered_domains_count=len(domains),
         discovered_endpoints_count=len(endpoints),
+        probed_endpoints_count=probed_endpoints_count,
+        probe_cap=probe_cap_val,
+        skipped_endpoints_count=skipped_endpoints_count,
         discovered_technologies=tech_names,
         domains_sample=domains_sample,
         coverage_score=coverage_score,

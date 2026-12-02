@@ -173,6 +173,15 @@ class Settings(BaseSettings):
             "max_auth_attempts_without_approval"
         )
     )
+    max_probed_endpoints: int = Field(
+        default=200,
+        ge=1,
+        validation_alias=AliasChoices(
+            "pentesa_max_probed_endpoints",
+            "max_probed_endpoints"
+        ),
+        description="Maximum number of parameterized endpoint targets actively probed by VulnerabilityAgent (deterministic sort; skipped targets recorded in workflow state)."
+    )
 
     # LLM Budget Enforcement Guardrails (Phase 3 Amendment)
     llm_max_budget_usd: float = Field(

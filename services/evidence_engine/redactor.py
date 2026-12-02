@@ -11,13 +11,13 @@ from typing import Dict, List, Optional
 BEARER_TOKEN_REGEX = re.compile(r"(Authorization:\s*Bearer\s+)[A-Za-z0-9_\-\.]{15,}", re.IGNORECASE)
 BASIC_AUTH_REGEX = re.compile(r"(Authorization:\s*Basic\s+)[A-Za-z0-9+/=]{8,}", re.IGNORECASE)
 GENERIC_AUTH_HEADER_REGEX = re.compile(
-    r"(X-Api-Key|Api-Key|Token|Secret|X-Auth-Token|X-Canary|X-Custom-[^\r\n:]*|X-[A-Za-z0-9_\-]*Auth[A-Za-z0-9_\-]*)(:\s*)[^\r\n]+",
+    r"(X-Api-Key|Api-Key|Token|Secret|X-Auth-Token|X-Canary|X-Custom-[A-Za-z0-9_\-]{0,64}|X-[A-Za-z0-9_\-]{0,32}Auth[A-Za-z0-9_\-]{0,32})(:\s*)[^\r\n]+",
     re.IGNORECASE
 )
 
-# Canary tokens & markers (word-boundary anchored to prevent O(N^2) backtracking on long alphanumeric runs)
+# Canary tokens & markers (bounded & word-boundary anchored to prevent O(N^2) backtracking on 100k+ inputs)
 CANARY_TOKEN_REGEX = re.compile(
-    r"\b(?:PENTESA_[A-Za-z0-9_]*CANARY[A-Za-z0-9_]*|CANARY_[A-Za-z0-9_]{6,}|[A-Za-z0-9_\-]*canary_secret[A-Za-z0-9_\-]*)\b",
+    r"\b(?:PENTESA_[A-Za-z0-9_]{0,64}CANARY[A-Za-z0-9_]{0,64}|CANARY_[A-Za-z0-9_]{6,128}|[A-Za-z0-9_\-]{0,64}canary_secret[A-Za-z0-9_\-]{0,64})\b",
     re.IGNORECASE
 )
 

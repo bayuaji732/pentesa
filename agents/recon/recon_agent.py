@@ -107,8 +107,12 @@ class ReconnaissanceAgent(BaseAgent):
 
         state.target_base_url = target_base_url
 
-        # 3. Query existing discovered endpoints; perform lightweight live crawl if empty at runtime
-        ep_stmt = select(Endpoint).where(Endpoint.project_id == state.project_id)
+        # 3. Query existing discovered endpoints in deterministic order; perform lightweight live crawl if empty at runtime
+        ep_stmt = (
+            select(Endpoint)
+            .where(Endpoint.project_id == state.project_id)
+            .order_by(Endpoint.url_path.asc(), Endpoint.http_method.asc(), Endpoint.id.asc())
+        )
         existing_endpoints = (await self.session.execute(ep_stmt)).scalars().all()
         effective_transport = self.get_http_transport()
 

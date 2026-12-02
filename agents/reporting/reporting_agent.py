@@ -54,6 +54,9 @@ class ReportingAgent(BaseAgent):
             "methodology": "OWASP WSTG v4.2 & Penetration Testing Execution Standard (PTES)",
             "executive_summary": llm_res.content,
             "total_endpoints_tested": len(state.endpoints_inventory),
+            "probed_endpoints_count": len(state.probed_endpoints),
+            "probe_cap": state.probe_cap,
+            "skipped_endpoints_count": len(state.skipped_endpoints),
             "confirmed_findings_count": len(state.confirmed_findings),
             "false_positives_filtered": len(state.false_positives),
             "status": "FINALIZED"

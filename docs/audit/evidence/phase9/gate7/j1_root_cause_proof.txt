@@ -1,0 +1,71 @@
+# Gate 7 J1: Root-Cause Proof for H1 After-Run TP Loss (`/ssti/render`)
+
+- **Date (UTC):** 2026-12-02
+- **Defect Registered:** `DEFECT-VULN-01` (P1) — `agents/vulnerability/vuln_agent.py:414` + `agents/recon/recon_agent.py:111`
+
+## 1. Git Diff (`pre-wave2a..wave2a-complete`) over `agents/`, `services/orchestrator`, `services/discovery_engine`
+
+```diff
+diff --git a/agents/recon/recon_agent.py b/agents/recon/recon_agent.py
+index b079cf1..f380c37 100644
+--- a/agents/recon/recon_agent.py
++++ b/agents/recon/recon_agent.py
+@@ -38,7 +38,7 @@ class ReconnaissanceAgent(BaseAgent):
+             agent_id="AGT-03",
+             agent_name="Reconnaissance & Surface Mapping Agent",
+             phase="RECON",
+-            allowed_tools=["subfinder", "tls_inspector", "web_crawler", "parameter_extractor"],
++            allowed_tools=["tls_inspector", "web_crawler", "parameter_extractor"],
+             risk_tier="Low",
+             system_prompt=(
+                 "You are the Reconnaissance & Attack Surface Mapping Agent (AGT-03/04) for Pentesa. "
+```
+
+Wave 2a did **not** touch probe selection, `vuln_agent.py`, `services/orchestrator`, or `services/discovery_engine`.
+
+## 2. Database Endpoint Order and `param_targets[:12]` Slice Comparison
+
+Source query: `agents/recon/recon_agent.py:111`:
+`ep_stmt = select(Endpoint).where(Endpoint.project_id == state.project_id)` (no `ORDER BY`)
+
+Truncation site: `agents/vulnerability/vuln_agent.py:414`:
+`for ep_base, pname in param_targets[:12]:` (silent truncation, no cap logged, no skipped list)
+
+### Run A: Gate 6 H1 Baseline (`project_id = 8a3f1186-996e-4569-b0c5-e34a57072828`)
+- Total DB endpoints: `30` (GET parameterized `param_targets`: `20`)
+- **INSIDE `[:12]` (probed):**
+  0. `('/sqli/search', 'q')`
+  1. `('/sqli/secure', 'q')`
+  2. `('/xss/reflect', 'name')`
+  3. `('/xss/secure', 'name')`
+  4. `('/ssrf/fetch', 'url')`
+  5. `('/ssrf/secure', 'url')`
+  6. `('/api/user/{user_id}/profile', 'user_id')`
+  7. `('/admin/config', 'Authorization')`
+  8. `('/jwt/profile', 'Authorization')`
+  9. `('/files/read', 'filename')`
+  10. `('/cmd/ping', 'host')`
+  11. **`('/ssti/render', 'name')`** <-- index 11 (barely inside `[:12]`, so confirmed as 3rd TP!)
+- **DROPPED `[12:]` (silently skipped):**
+  `('/api/v1/orders/all', 'Authorization')`, `('/api/user/{user_id}/secure-profile', 'user_id')`, `('/admin/secure-config', 'Authorization')`, `('/jwt/secure', 'Authorization')`, `('/files/secure', 'filename')`, `('/cmd/secure', 'host')`, `('/ssti/secure', 'name')`, `('/api/v1/orders/secure', 'Authorization')`
+
+### Run B: Wave 2a W5 After-Run (`project_id = ff1a7f70-93df-4597-8b3c-59858bc79355`)
+- Total DB endpoints: `30` (GET parameterized `param_targets`: `20`)
+- **INSIDE `[:12]` (probed):**
+  0. `('/sqli/search', 'q')`
+  1. `('/sqli/secure', 'q')`
+  2. `('/xss/reflect', 'name')`
+  3. `('/xss/secure', 'name')`
+  4. `('/ssrf/fetch', 'url')`
+  5. `('/ssrf/secure', 'url')`
+  6. `('/api/user/{user_id}/profile', 'user_id')`
+  7. `('/api/user/{user_id}/secure-profile', 'user_id')`
+  8. `('/admin/config', 'Authorization')`
+  9. `('/admin/secure-config', 'Authorization')`
+  10. `('/jwt/profile', 'Authorization')`
+  11. `('/jwt/secure', 'Authorization')`
+- **DROPPED `[12:]` (silently skipped):**
+  `('/files/read', 'filename')`, `('/files/secure', 'filename')`, `('/cmd/ping', 'host')`, `('/cmd/secure', 'host')`, **`('/ssti/render', 'name')`** (index 16 — SILENTLY DROPPED!), `('/ssti/secure', 'name')`, `('/api/v1/orders/all', 'Authorization')`, `('/api/v1/orders/secure', 'Authorization')`
+
+## 3. Conclusion
+`/ssti/render` was lost in the Wave 2a H1 after-run (3 -> 2 confirmed) strictly due to `DEFECT-VULN-01`: unordered DB endpoint retrieval combined with a hardcoded silent `[:12]` slice in `agents/vulnerability/vuln_agent.py:414`.

@@ -2,6 +2,7 @@
 
 import abc
 import json
+import os
 import time
 from typing import Any, Dict, List, Optional, Type, TypeVar
 import httpx
@@ -419,7 +420,15 @@ class LiteLLMProvider(BaseLLMProvider):
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
+            proxy_kw: Dict[str, Any] = {}
+            if self.transport is None:
+                from services.egress_proxy.client import get_control_plane_proxy_url, is_layer2_egress_enabled
+                if is_layer2_egress_enabled() and (
+                    os.getenv("PENTESA_ENV", "").lower() != "test"
+                    or os.getenv("PENTESA_EGRESS_STRICT", "").lower() in ("1", "true", "yes")
+                ):
+                    proxy_kw = {"proxy": get_control_plane_proxy_url(), "trust_env": False}
+            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport, **proxy_kw) as client:
                 resp = await client.post(self.chat_url, json=payload, headers=headers)
                 resp.raise_for_status()
                 data = resp.json()

@@ -118,14 +118,30 @@ class Settings(BaseSettings):
         description="Redis connection URL for task queue and cache"
     )
 
-    # Outbound Egress Proxy (Layer 2 Scope Enforcement)
+    # Outbound Egress Proxy (Layer 2 Scope Enforcement - ADR-011 / NI-03)
+    layer2_egress_enabled: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("pentesa_layer2_egress_enabled", "layer2_egress_enabled")
+    )
     egress_proxy_host: str = Field(
         default="127.0.0.1",
         validation_alias=AliasChoices("pentesa_egress_proxy_host", "egress_proxy_host")
     )
     egress_proxy_port: int = Field(
-        default=8080,
+        default=3128,
         validation_alias=AliasChoices("pentesa_egress_proxy_port", "egress_proxy_port")
+    )
+    egress_control_url: str = Field(
+        default="http://egress-proxy:3129",
+        validation_alias=AliasChoices("pentesa_egress_control_url", "egress_control_url")
+    )
+    egress_control_secret: str = Field(
+        default="",
+        validation_alias=AliasChoices("pentesa_egress_control_secret", "egress_control_secret")
+    )
+    egress_control_token: str = Field(
+        default="",
+        validation_alias=AliasChoices("pentesa_egress_control_token", "egress_control_token")
     )
 
     # Local Out-of-Band Callback Sink (OAST)

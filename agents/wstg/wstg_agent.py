@@ -166,10 +166,14 @@ class WSTGAssessmentAgent(BaseAgent):
                     applicable_headers.insert(1, "Strict-Transport-Security")
 
                 try:
-                    async with httpx.AsyncClient(
+                    from packages.common.http_client import project_egress_httpx_client
+                    async with project_egress_httpx_client(
+                        session=self.session,
+                        project_id=state.project_id,
+                        target_url=target_url,
+                        transport=self.get_http_transport(),
                         timeout=httpx.Timeout(5.0, connect=3.0),
                         verify=False,
-                        transport=self.get_http_transport(),
                     ) as client:
                         resp, _ = await safe_request(
                             client=client,

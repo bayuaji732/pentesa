@@ -4,10 +4,12 @@ per-hop scope checking, credential stripping, and cryptographic audit logging.
 """
 
 import asyncio
+from contextlib import asynccontextmanager
 import logging
+import os
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 import httpx
 from sqlalchemy import select
@@ -25,6 +27,87 @@ DEFAULT_TOTAL_TIMEOUT_SECONDS = 15.0
 DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MiB
 DEFAULT_MAX_HEADER_BYTES = 64 * 1024      # 64 KiB
 DEFAULT_REDIRECT_TIME_BUDGET_SECONDS = 30.0
+
+
+def build_egress_httpx_client(
+    *,
+    proxy_url: Optional[str] = None,
+    timeout: Optional[httpx.Timeout] = None,
+    verify: bool = False,
+) -> httpx.AsyncClient:
+    """Build an httpx.AsyncClient explicitly pinned to the egress proxy with trust_env=False (ADR-011 C8).
+
+    Disables trust_env so NO_PROXY / HTTP_PROXY env vars cannot bypass the proxy, and disables
+    automatic redirect following so every hop is scope-validated client-side.
+    """
+    eff_timeout = timeout or httpx.Timeout(DEFAULT_TOTAL_TIMEOUT_SECONDS, connect=3.5)
+    client = httpx.AsyncClient(
+        proxy=proxy_url,
+        trust_env=False,
+        follow_redirects=False,
+        verify=verify,
+        timeout=eff_timeout,
+    )
+    setattr(client, "_pentesa_egress_proxy", bool(proxy_url))
+    return client
+
+
+@asynccontextmanager
+async def project_egress_httpx_client(
+    *,
+    session: Optional[AsyncSession],
+    project_id: Optional[uuid.UUID],
+    target_url: Optional[str] = None,
+    transport: Optional[httpx.AsyncBaseTransport] = None,
+    timeout: Optional[httpx.Timeout] = None,
+    verify: bool = False,
+) -> AsyncGenerator[httpx.AsyncClient, None]:
+    """Yield an httpx.AsyncClient bound to the project's per-job egress proxy when Layer-2 egress is active."""
+    eff_timeout = timeout or httpx.Timeout(DEFAULT_TOTAL_TIMEOUT_SECONDS, connect=3.5)
+    if transport is not None:
+        async with httpx.AsyncClient(
+            transport=transport,
+            timeout=eff_timeout,
+            verify=verify,
+            follow_redirects=False,
+        ) as client:
+            yield client
+        return
+
+    from services.egress_proxy.client import (
+        close_egress_job,
+        is_layer2_egress_enabled,
+        register_egress_job,
+    )
+
+    strict = is_layer2_egress_enabled() and (
+        os.getenv("PENTESA_ENV", "").lower() != "test"
+        or os.getenv("PENTESA_EGRESS_STRICT", "").lower() in ("1", "true", "yes")
+    )
+    job_id: Optional[str] = None
+    proxy_url: Optional[str] = None
+    if strict and session is not None and project_id is not None:
+        proj_row = (await session.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
+        rules_rows = (await session.execute(select(ScopeRule).where(ScopeRule.project_id == project_id))).scalars().all()
+        if proj_row is not None:
+            job_id, proxy_url = await register_egress_job(
+                project=proj_row,
+                rules=rules_rows,
+                target_url=target_url,
+                rate_limit_rps=50.0,
+                ttl_seconds=300,
+            )
+
+    try:
+        async with build_egress_httpx_client(
+            proxy_url=proxy_url,
+            timeout=eff_timeout,
+            verify=verify,
+        ) as client:
+            yield client
+    finally:
+        if job_id:
+            await close_egress_job(job_id)
 
 
 def _resolve_total_timeout(client: httpx.AsyncClient, explicit_timeout: Optional[float]) -> float:
@@ -180,12 +263,13 @@ async def safe_request(
         r_res = await session.execute(select(ScopeRule).where(ScopeRule.project_id == project.id))
         rules = list(r_res.scalars().all())
 
-    # Detect in-memory/mock transports: skip DNS resolution for offline unit tests and mocks
+    # Detect in-memory/mock transports or Layer-2 egress proxy (proxy performs per-connection DNS + IP pinning)
     transport = getattr(client, "_transport", None)
     if (
         transport is None
         or isinstance(transport, (httpx.MockTransport, httpx.ASGITransport))
         or not isinstance(transport, httpx.AsyncHTTPTransport)
+        or getattr(client, "_pentesa_egress_proxy", False)
     ):
         resolve_dns = False
 

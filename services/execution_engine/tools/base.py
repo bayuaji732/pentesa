@@ -122,10 +122,17 @@ class BaseToolWrapper(abc.ABC):
                 f"Tool execution target '{target_url}' blocked by scope engine: {res.reason}"
             )
 
-    def build_sanitized_env(self) -> Dict[str, str]:
-        """Construct sanitized environment variables, purging database keys and secrets."""
+    def build_sanitized_env(self, proxy_url: Optional[str] = None) -> Dict[str, str]:
+        """Construct sanitized environment variables, purging database keys, secrets, and NO_PROXY bypasses."""
         allowed_keys = ["PATH", "SYSTEMROOT", "TMP", "TEMP", "USERPROFILE", "HOME", "LANG", "TZ"]
         clean_env = {k: os.environ[k] for k in allowed_keys if k in os.environ}
+        if proxy_url:
+            clean_env["HTTP_PROXY"] = proxy_url
+            clean_env["HTTPS_PROXY"] = proxy_url
+            clean_env["ALL_PROXY"] = proxy_url
+            clean_env["http_proxy"] = proxy_url
+            clean_env["https_proxy"] = proxy_url
+            clean_env["all_proxy"] = proxy_url
         return clean_env
 
     @abc.abstractmethod
@@ -152,9 +159,6 @@ class BaseToolWrapper(abc.ABC):
         # 1. Scope Enforcement Gate
         await self.validate_scope(session, project_id, target_url)
 
-        # 2. Build typed argv
-        argv = self.build_argv(target_url, opts)
-
         start_time = time.time()
         binary_path = self.get_binary_path()
 
@@ -169,6 +173,7 @@ class BaseToolWrapper(abc.ABC):
                 logger.warning(
                     f"Tool '{self.tool_name}' binary not installed. Running simulated execution under explicit TEST mode."
                 )
+                argv = self.build_argv(target_url, opts)
                 return await self.simulate_execution(target_url, argv, opts)
             else:
                 logger.error(
@@ -177,7 +182,38 @@ class BaseToolWrapper(abc.ABC):
                 )
                 raise ToolNotAvailableError(self.tool_name)
 
-        clean_env = self.build_sanitized_env()
+        # 1b. Layer-2 Egress Proxy Job Registration (ADR-011 C3/C8)
+        from services.egress_proxy.client import (
+            close_egress_job,
+            is_layer2_egress_enabled,
+            register_egress_job,
+        )
+
+        egress_job_id: Optional[str] = None
+        proxy_url: Optional[str] = opts.get("proxy_url")
+        require_proxy = (
+            is_layer2_egress_enabled()
+            and (
+                os.getenv("PENTESA_ENV", "").lower() != "test"
+                or os.getenv("PENTESA_EGRESS_STRICT", "").lower() in ("1", "true", "yes")
+            )
+        )
+        if require_proxy and not proxy_url:
+            proj_row = (await session.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
+            rules_rows = (await session.execute(select(ScopeRule).where(ScopeRule.project_id == project_id))).scalars().all()
+            egress_job_id, proxy_url = await register_egress_job(
+                project=proj_row,
+                rules=rules_rows,
+                target_url=target_url,
+                rate_limit_rps=float(opts.get("rate_limit", 25)),
+                ttl_seconds=max(60, int(timeout_seconds) + 60),
+            )
+            opts = {**opts, "proxy_url": proxy_url}
+
+        # 2. Build typed argv
+        argv = self.build_argv(target_url, opts)
+
+        clean_env = self.build_sanitized_env(proxy_url=proxy_url)
         proc: Optional[asyncio.subprocess.Process] = None
 
         spawn_kwargs: Dict[str, Any] = {
@@ -272,6 +308,8 @@ class BaseToolWrapper(abc.ABC):
                 error_message=str(e)
             )
         finally:
+            if egress_job_id:
+                await close_egress_job(egress_job_id)
             self._cleanup_temp_paths(opts)
 
     async def _terminate_process_group(

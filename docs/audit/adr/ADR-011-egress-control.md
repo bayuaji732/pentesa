@@ -1,8 +1,8 @@
 # ADR-011: Layer-2 / Layer-3 Egress Control & Scope-Aware Forward Proxy (NI-03)
 
 > **Document Identifier:** `ADR-011-EGRESS-CONTROL`  
-> **Status:** PROPOSED  
-> **Date:** 2026-12-01  
+> **Status:** ACCEPTED (with Conditions C1–C8)  
+> **Date:** 2026-12-02  
 > **Authors:** Security Architecture & Platform Engineering  
 > **Defects Addressed:** `NI-03` (P0-KNOWN: Tool Subprocess Redirect Egress Breach), unlocks Tier-2 tools (`ADR-002`)  
 > **Related Controls:** `P6 EGRESS-01`, `SEC-RED-01`, `NFR-PERF-02`
@@ -37,17 +37,29 @@ Both platform Python HTTP clients (`packages/common/http_client.py:safe_request`
 | **Audit Trail Integration** | Direct structured JSON emission into Pentesa's cryptographic `audit_logs` chain with `project_id`, `tool_name`, `resolved_ip`, `decision`. | Kernel NFLOG/ulogd parsing required; lacks `project_id` / `tool_name` attribution. | Access log scraping; requires custom sidecar to join `project_id` into hash-chained `audit_logs`. |
 | **Operational Complexity** | **Low–Medium** (~350 LOC Python/Go async HTTP+CONNECT proxy, pinned base image, single Compose service). | High (kernel/Windows Docker Desktop compatibility issues, `ip6tables` drift). | High (xDS server or Squid ACL race conditions). |
 
-### Recommendation
-**Adopt Option A (`internal: true` network + dedicated `pentesa-egress-proxy` container).** It eliminates elevated capabilities (`CAP_NET_ADMIN`), enforces strict per-job multi-tenant isolation, defeats DNS rebinding via resolve-validate-pin, blocks proxy-unaware binaries at Layer 3, and writes first-class allow/deny telemetry directly to Pentesa's audit trail.
+### Recommendation & Proxy Implementation Choice (Condition C6)
+**Adopt Option A (`internal: true` network + dedicated purpose-built `pentesa-egress-proxy` container + `pentesa-edge` reverse proxy).**
+
+| Criterion | **Purpose-Built Python Asyncio Proxy (`services/egress_proxy`)** | **Squid + External ACL Helper** |
+|---|---|---|
+| **Attack Surface** | Minimal (~350 LOC Python stdlib/asyncio, zero C/C++ parser CVEs, `cap_drop: ALL`, non-root, read-only rootfs) | Large C++ HTTP/ICP/cache codebase with historical parser CVEs; requires helper IPC |
+| **Maintainability** | Single-repo Python matching Pentesa stack; unit-testable in `pytest` | Complex `squid.conf` + separate helper binary + `SIGHUP` reload lifecycle |
+| **C3 Per-Job Push Allowlist** | Native in-memory job table updated via authenticated `POST /control/jobs` | Requires global `squid.conf` rewrite or external ACL cache invalidation |
+| **C4 DNS Re-Resolve & Pinning** | Full control: resolves A/AAAA per connection, validates against blocked CIDRs, connects directly to pinned IP | Weak: Squid resolves independently and cannot enforce per-job IP pinning against rebinding |
+| **C6 Limits** | Explicit: HTTPS `CONNECT` sees `host:port` only (not URL paths); path exclusions remain client-side | Same TLS `CONNECT` limit without MITM CA injection |
 
 ---
 
-## 3. Honest Architectural Limits
+## 3. Accepted Conditions (C1–C8) & Architectural Limits
 
-1. **HTTPS `CONNECT` Path Exclusions:** For TLS-encrypted targets, a non-MITM forward proxy sees only `CONNECT host:port` (and SNI), **not** the HTTP path or query string. Therefore, excluded paths (e.g. `/logout`, `/admin/delete`) **cannot** be enforced by the proxy over HTTPS without TLS interception (MITM CA injection, which is explicitly out of scope for NI-03). Path exclusions remain enforced by tool CLI exclusion flags (`nuclei`, `ffuf`) and `safe_request()` for platform HTTP calls.
-2. **Non-HTTP / Raw Socket Protocols:** Raw ICMP, UDP, or TCP SYN scanners (e.g. `naabu` SYN mode) cannot traverse an HTTP/CONNECT proxy and are **blocked by design** on the `internal: true` network. Tier-2 port scanners must either run TCP-connect over an authorized SOCKS/CONNECT channel or remain disabled until separately approved.
-3. **AI Gateway Egress:** `pentesa-api` and `pentesa-worker` must still reach the enterprise LiteLLM/Azure AI gateway. Under Option A, the proxy exposes a dedicated **control-plane allowlist** (exact FQDN + port 443 of `PENTESA_LLM_BASE_URL` only, authenticated by a separate internal control token) so scanner containers have zero direct internet route while LLM calls continue uninterrupted.
-4. **Shared CDN / Multi-Tenant IPs:** If an in-scope hostname resolves to a shared CDN IP, the proxy validates the requested `Host` / `CONNECT` authority against `ScopeRule` **before** connecting to the pinned IP, preventing arbitrary vhost pivoting on that IP.
+1. **C1 — Docker `internal: true` Port-Publishing Trap & Edge Reverse Proxy:** Containers attached *only* to an `internal: true` Docker network cannot publish host ports cleanly / reliably (verified empirically in `docs/audit/evidence/phase9/wave2b/c1_docker_internal_ports_test.txt`). Therefore `pentesa-api` and `pentesa-web` remain internal-only on `pentesa-internal` (`internal: true`), while a lightweight `pentesa-edge` reverse proxy (`nginx:1.27-alpine`, non-root, `cap_drop: ALL`) sits on `pentesa-edge-net` (publishing `127.0.0.1:8000->8000` and `127.0.0.1:3000->3000`) and `pentesa-internal`, forwarding to `pentesa-api:8000` and `pentesa-web:3000`. Host scripts continue calling `127.0.0.1:8000` through the edge.
+2. **C2 — `pentesa-api` Egress-Controlled:** Because `pentesa-api` runs workflows in-process (`WorkflowSupervisor`), `pentesa-api` is attached only to `pentesa-internal` (`internal: true`) and egress-controlled identically to `pentesa-worker`.
+3. **C3 — Push-Based Per-Job Allowlist:** Before a scan/job starts, the platform scope engine resolves and pushes the job's authorized `(hosts, ports, allow_internal, rate_limit_rps, exp)` allowlist to `pentesa-egress-proxy` over an authenticated control channel (`POST /control/jobs` with HMAC/Bearer control secret). No per-request callback to `pentesa-api` is used. Proxy fails closed on any error, expired job, or unknown credential.
+4. **C4 — SSRF, Rebinding & Protocol Hardening:** Proxy denies loopback (`127.0.0.0/8`, `::1`), link-local (`169.254.0.0/16`, `fe80::/10`), RFC1918 (except explicitly allowlisted lab ranges), cloud metadata (`169.254.169.254`, `100.100.100.200`, `fd00:ec2::254`), and IPv4-mapped IPv6 (`::ffff:0:0/96`), including decimal/hex/octal IP representations, even when a hostname resolves into them (DNS rebinding). Re-resolves per connection with IP pinning; blocks `CONNECT` to non-allowlisted `host:port`; enforces allowed port list, connection/time/body-size limits, and per-job token-bucket rate limits.
+5. **C5 — Control-Plane AI Gateway Allowlist:** `pentesa-api` (and `pentesa-worker`) reach the enterprise AI gateway (`PENTESA_LLM_BASE_URL` host:443 only) through the same `pentesa-egress-proxy` via a static separate control-plane policy. No other direct route exists.
+6. **C6 — Hardened Proxy Container & TLS Limits:** Non-root user, `read_only: true` rootfs (with `tmpfs` for `/tmp`), `cap_drop: [ALL]`, no `docker.sock`, explicit `mem_limit`/`cpus`/`pids_limit`, `healthcheck`, `restart: unless-stopped`, minimal `python:3.12-slim` image. HTTPS `CONNECT` cannot inspect URL paths; path exclusions remain client-side.
+7. **C7 — Bounded Cryptographic Audit Trail:** Every **DENIED** request emits an `EGRESS_DENIED` event into `audit_logs`. **ALLOWED** requests are aggregated per `(job_id, host)` (counts, bytes, first/last timestamp) into a single `EGRESS_SUMMARY` event at job end, while full per-request JSONL logs are written to proxy log storage (`evidence_storage_dir`) to avoid flooding the SHA-256 hash chain.
+8. **C8 — Forced Proxy & No Bypass:** `nuclei` (`-proxy`) and `ffuf` (`-x`) are forced through the proxy via CLI flags and `HTTP_PROXY`/`HTTPS_PROXY` env vars. Platform `safe_request()` uses an explicit proxy configuration (`trust_env=False` so `NO_PROXY` cannot bypass). No default gateway exists on `pentesa-internal`. Redirect handling remains client-side per hop (`follow_redirects=False`).
 
 ---
 
